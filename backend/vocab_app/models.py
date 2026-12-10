@@ -37,7 +37,7 @@ class Word(models.Model):
 
 
 class HSKWord(models.Model):
-    """Read-only vocabulary pool, loaded by `manage.py load_hsk`. Not user data."""
+    """Read-only vocabulary pool, loaded with `manage.py loaddata hsk_words.json`. Not user data."""
     hanzi = models.CharField(max_length=50)
     pinyin = models.CharField(max_length=100)
     english = models.TextField()
