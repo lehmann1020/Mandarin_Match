@@ -1,0 +1,626 @@
+[
+  {
+    "name": "Food",
+    "description": "Everyday food and drink",
+    "words": [
+      {
+        "hanzi": "米饭",
+        "pinyin": "mǐ fàn",
+        "english": "rice",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "面条",
+        "pinyin": "miàn tiáo",
+        "english": "noodles",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "水",
+        "pinyin": "shuǐ",
+        "english": "water",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "苹果",
+        "pinyin": "píng guǒ",
+        "english": "apple",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "茶",
+        "pinyin": "chá",
+        "english": "tea",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "咖啡",
+        "pinyin": "kā fēi",
+        "english": "coffee",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "牛奶",
+        "pinyin": "niú nǎi",
+        "english": "cow's milk",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "鸡蛋",
+        "pinyin": "jī dàn",
+        "english": "egg",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "面包",
+        "pinyin": "miàn bāo",
+        "english": "bread",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "水果",
+        "pinyin": "shuǐ guǒ",
+        "english": "fruit",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "啤酒",
+        "pinyin": "pí jiǔ",
+        "english": "beer",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "饺子",
+        "pinyin": "jiǎo zi",
+        "english": "dumpling",
+        "hsk_level": 4
+      }
+    ]
+  },
+  {
+    "name": "Shopping",
+    "description": "Buying things",
+    "words": [
+      {
+        "hanzi": "商店",
+        "pinyin": "shāng diàn",
+        "english": "store",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "钱",
+        "pinyin": "qián",
+        "english": "money",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "买",
+        "pinyin": "mǎi",
+        "english": "to buy",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "贵",
+        "pinyin": "guì",
+        "english": "expensive",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "便宜",
+        "pinyin": "pián yi",
+        "english": "cheap",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "卖",
+        "pinyin": "mài",
+        "english": "to sell",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "衣服",
+        "pinyin": "yī fu",
+        "english": "clothes",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "鞋",
+        "pinyin": "xié",
+        "english": "shoes",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "超市",
+        "pinyin": "chāo shì",
+        "english": "supermarket",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "帽子",
+        "pinyin": "mào zi",
+        "english": "hat",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "裤子",
+        "pinyin": "kù zi",
+        "english": "pants",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "颜色",
+        "pinyin": "yán sè",
+        "english": "color",
+        "hsk_level": 2
+      }
+    ]
+  },
+  {
+    "name": "School",
+    "description": "Classroom basics",
+    "words": [
+      {
+        "hanzi": "学校",
+        "pinyin": "xué xiào",
+        "english": "school",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "老师",
+        "pinyin": "lǎo shī",
+        "english": "teacher",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "书",
+        "pinyin": "shū",
+        "english": "book",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "学生",
+        "pinyin": "xué sheng",
+        "english": "student",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "教室",
+        "pinyin": "jiào shì",
+        "english": "classroom",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "同学",
+        "pinyin": "tóng xué",
+        "english": "classmate",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "作业",
+        "pinyin": "zuò yè",
+        "english": "homework",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "考试",
+        "pinyin": "kǎo shì",
+        "english": "exam",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "课",
+        "pinyin": "kè",
+        "english": "class",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "黑板",
+        "pinyin": "hēi bǎn",
+        "english": "blackboard",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "图书馆",
+        "pinyin": "tú shū guǎn",
+        "english": "library",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "学习",
+        "pinyin": "xué xí",
+        "english": "to learn",
+        "hsk_level": 1
+      }
+    ]
+  },
+  {
+    "name": "Family",
+    "description": "People in your family",
+    "words": [
+      {
+        "hanzi": "妈妈",
+        "pinyin": "mā ma",
+        "english": "mom",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "爸爸",
+        "pinyin": "bà ba",
+        "english": "dad",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "姐姐",
+        "pinyin": "jiě jie",
+        "english": "older sister",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "弟弟",
+        "pinyin": "dì di",
+        "english": "younger brother",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "哥哥",
+        "pinyin": "gē ge",
+        "english": "older brother",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "妹妹",
+        "pinyin": "mèi mei",
+        "english": "younger sister",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "爷爷",
+        "pinyin": "yé ye",
+        "english": "grandpa",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "奶奶",
+        "pinyin": "nǎi nai",
+        "english": "grandma",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "儿子",
+        "pinyin": "ér zi",
+        "english": "son",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "女儿",
+        "pinyin": "nǚ ér",
+        "english": "daughter",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "丈夫",
+        "pinyin": "zhàng fu",
+        "english": "husband",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "妻子",
+        "pinyin": "qī zi",
+        "english": "wife",
+        "hsk_level": 2
+      }
+    ]
+  },
+  {
+    "name": "Home",
+    "description": "Around the house",
+    "words": [
+      {
+        "hanzi": "门",
+        "pinyin": "mén",
+        "english": "door",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "窗户",
+        "pinyin": "chuāng hu",
+        "english": "window",
+        "hsk_level": 4
+      },
+      {
+        "hanzi": "床",
+        "pinyin": "chuáng",
+        "english": "bed",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "厨房",
+        "pinyin": "chú fáng",
+        "english": "kitchen",
+        "hsk_level": 4
+      },
+      {
+        "hanzi": "桌子",
+        "pinyin": "zhuō zi",
+        "english": "table",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "椅子",
+        "pinyin": "yǐ zi",
+        "english": "chair",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "房间",
+        "pinyin": "fáng jiān",
+        "english": "room",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "客厅",
+        "pinyin": "kè tīng",
+        "english": "living room",
+        "hsk_level": 4
+      },
+      {
+        "hanzi": "冰箱",
+        "pinyin": "bīng xiāng",
+        "english": "fridge",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "灯",
+        "pinyin": "dēng",
+        "english": "lamp",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "沙发",
+        "pinyin": "shā fā",
+        "english": "sofa",
+        "hsk_level": 4
+      },
+      {
+        "hanzi": "钥匙",
+        "pinyin": "yào shi",
+        "english": "key",
+        "hsk_level": 4
+      }
+    ]
+  },
+  {
+    "name": "Travel",
+    "description": "Getting around",
+    "words": [
+      {
+        "hanzi": "公共汽车",
+        "pinyin": "gōng gòng qì chē",
+        "english": "bus",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "火车",
+        "pinyin": "huǒ chē",
+        "english": "train",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "车",
+        "pinyin": "chē",
+        "english": "car",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "票",
+        "pinyin": "piào",
+        "english": "ticket",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "飞机",
+        "pinyin": "fēi jī",
+        "english": "airplane",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "机场",
+        "pinyin": "jī chǎng",
+        "english": "airport",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "出租车",
+        "pinyin": "chū zū chē",
+        "english": "taxi",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "地铁",
+        "pinyin": "dì tiě",
+        "english": "subway",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "护照",
+        "pinyin": "hù zhào",
+        "english": "passport",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "地图",
+        "pinyin": "dì tú",
+        "english": "map",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "船",
+        "pinyin": "chuán",
+        "english": "boat",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "自行车",
+        "pinyin": "zì xíng chē",
+        "english": "bicycle",
+        "hsk_level": 3
+      }
+    ]
+  },
+  {
+    "name": "Weather",
+    "description": "Sky and seasons",
+    "words": [
+      {
+        "hanzi": "雨",
+        "pinyin": "yǔ",
+        "english": "rain",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "风",
+        "pinyin": "fēng",
+        "english": "wind",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "雪",
+        "pinyin": "xuě",
+        "english": "snow",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "云",
+        "pinyin": "yún",
+        "english": "cloud",
+        "hsk_level": 4
+      },
+      {
+        "hanzi": "天气",
+        "pinyin": "tiān qì",
+        "english": "weather",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "太阳",
+        "pinyin": "tài yang",
+        "english": "sun",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "热",
+        "pinyin": "rè",
+        "english": "hot",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "冷",
+        "pinyin": "lěng",
+        "english": "cold",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "晴",
+        "pinyin": "qíng",
+        "english": "sunny",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "阴",
+        "pinyin": "yīn",
+        "english": "cloudy",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "温度",
+        "pinyin": "wēn dù",
+        "english": "temperature",
+        "hsk_level": 4
+      },
+      {
+        "hanzi": "季节",
+        "pinyin": "jì jié",
+        "english": "season",
+        "hsk_level": 3
+      }
+    ]
+  },
+  {
+    "name": "Animals",
+    "description": "Common animals",
+    "words": [
+      {
+        "hanzi": "狗",
+        "pinyin": "gǒu",
+        "english": "dog",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "猫",
+        "pinyin": "māo",
+        "english": "cat",
+        "hsk_level": 1
+      },
+      {
+        "hanzi": "鸟",
+        "pinyin": "niǎo",
+        "english": "bird",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "鱼",
+        "pinyin": "yú",
+        "english": "fish",
+        "hsk_level": 2
+      },
+      {
+        "hanzi": "马",
+        "pinyin": "mǎ",
+        "english": "horse",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "牛",
+        "pinyin": "niú",
+        "english": "cow",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "羊",
+        "pinyin": "yáng",
+        "english": "sheep",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "鸡",
+        "pinyin": "jī",
+        "english": "chicken",
+        "hsk_level": null
+      },
+      {
+        "hanzi": "猪",
+        "pinyin": "zhū",
+        "english": "pig",
+        "hsk_level": 5
+      },
+      {
+        "hanzi": "熊猫",
+        "pinyin": "xióng māo",
+        "english": "panda",
+        "hsk_level": 3
+      },
+      {
+        "hanzi": "老虎",
+        "pinyin": "lǎo hǔ",
+        "english": "tiger",
+        "hsk_level": 4
+      },
+      {
+        "hanzi": "动物",
+        "pinyin": "dòng wù",
+        "english": "animal",
+        "hsk_level": 3
+      }
+    ]
+  }
+]
