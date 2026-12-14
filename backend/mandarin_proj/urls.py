@@ -16,11 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
-from user_app.views import MeView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path("api/auth/", include("user_app.urls")),
-    path("api/users/me/", MeView.as_view()),
-    # path("api/", include("vocab_app.urls")),
+    path("api/v1/auth/", include("user_app.urls")),
+    path("api/v1/", include("vocab_app.urls")),
 ]

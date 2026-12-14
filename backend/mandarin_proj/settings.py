@@ -87,10 +87,20 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+
 REST_FRAMEWORK = {
-    "DEFAULT_AUTHENTICATION_CLASSES": ["rest_framework.authentication.TokenAuthentication"],
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "rest_framework.authentication.TokenAuthentication",       # the Authorization header (Postman, tests)
+        "user_app.authentication.CookieTokenAuthentication",       # the browser, through the login cookie
+    ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {"anon": "5/min", "user": "60/min"},
 }
+NUM_PROXIES = 1          # Nginx is one proxy in front of Django
 
 # HTTPS behaviour (affects the Django admin's cookies), driven by env vars so the same code runs locally and in production
 CSRF_COOKIE_SECURE = COOKIE_SECURE

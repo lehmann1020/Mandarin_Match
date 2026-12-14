@@ -13,6 +13,14 @@ from .serializers import RegisterSerializer, UserSerializer
 
 STARTER_FILE = Path(settings.BASE_DIR) / "vocab_app" / "data" / "starter_categories.json"
 
+def set_token_cookie(response, token):
+    """HttpOnly: JavaScript cannot read the cookie."""
+    response.set_cookie(
+        key="token", 
+        value=token, 
+        httponly=True, 
+        secure=settings.COOKIE_SECURE, 
+        samesite="Lax")
 
 def seed_starter_content(user):
     """Give a new user their own copy of the starter categories and words (called only by RegisterView)."""
@@ -34,7 +42,9 @@ class RegisterView(APIView):
         user = serializer.save()
         seed_starter_content(user)                   # every user gets their own copy
         token, _ = Token.objects.get_or_create(user=user)
-        return Response({"user": UserSerializer(user).data, "token": token.key}, status=s.HTTP_201_CREATED)
+        response = Response(UserSerializer(user).data, status=s.HTTP_201_CREATED)
+        set_token_cookie(response, token.key)
+        return response
 
 
 class LoginView(APIView):
@@ -47,13 +57,17 @@ class LoginView(APIView):
         if user is None:
             return Response({"detail": "Invalid email or password."}, status=s.HTTP_401_UNAUTHORIZED)
         token, _ = Token.objects.get_or_create(user=user)
-        return Response({"user": UserSerializer(user).data, "token": token.key})
+        response = Response(UserSerializer(user).data, status=s.HTTP_200_OK)
+        set_token_cookie(response, token.key)
+        return response
 
 
 class LogoutView(APIView):                           # needs a valid token (the default permission)
     def post(self, request):
         request.user.auth_token.delete()             # the token is gone, so it can never be used again
-        return Response(status=s.HTTP_204_NO_CONTENT)
+        response = Response(status=s.HTTP_204_NO_CONTENT)
+        response.delete_cookie("token")
+        return response
 
 
 class MeView(APIView):                               # needs a valid token; request.user is the logged-in user
