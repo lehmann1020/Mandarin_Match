@@ -1,4 +1,5 @@
 import random
+import re
 
 import requests
 from django.conf import settings
@@ -14,70 +15,92 @@ from .serializers import CategorySerializer, HSKWordSerializer, WordSerializer
 
 MIN_GAME_WORDS = 4
 MAX_GAME_WORDS = 6
+MYMEMORY_URL = "https://api.mymemory.translated.net/get"
+UNSPLASH_URL = "https://api.unsplash.com/search/photos"
+UTM = "utm_source=mandarin_match&utm_medium=referral"
+HAS_HANZI = re.compile(r"[一-鿿]")
+HIT_TTL = 60 * 60 * 24 * 7      # 7 days
+MISS_TTL = 60 * 10              # remember "no result" briefly so we don't hammer the API
 
 
 def lookup_english(text):
+    """English -> {hanzi, pinyin, english}, or None. Raises requests.RequestException if the API is down."""
     key = f"mymemory:{text.strip().lower()}"
-    result = cache.get(key)
-    if result:
-        return result
+    cached = cache.get(key)
+    if cached is not None:
+        return cached or None            # {} means a remembered miss
 
     params = {"q": text, "langpair": "en|zh-CN"}
-    response = requests.get("https://api.mymemory.translated.net/get", params=params, timeout=5)
+    if settings.MYMEMORY_EMAIL:
+        params["de"] = settings.MYMEMORY_EMAIL
+    response = requests.get(MYMEMORY_URL, params=params, timeout=5)
     response.raise_for_status()
-    translated = response.json()["responseData"]["translatedText"]
+    payload = response.json()
+
+    translated = (payload.get("responseData") or {}).get("translatedText", "").strip()
+    ok = str(payload.get("responseStatus")) == "200" and HAS_HANZI.search(translated)
+    if not ok:                           # error text, quota message, or untranslated echo
+        cache.set(key, {}, MISS_TTL)
+        return None
 
     result = {
         "hanzi": translated,
-        "pinyin": " ".join(p[0] for p in pinyin(translated, style=Style.TONE)),
-        "english": text,
+        "pinyin": " ".join(syllable[0] for syllable in pinyin(translated, style=Style.TONE)),
+        "english": text.strip(),
     }
-    cache.set(key, result, 60 * 60 * 24)
+    cache.set(key, result, HIT_TTL)
     return result
 
 
-def fetch_photo(query):
+def fetch_photo(query, used=()):
+    """A photo for a category name that is not already in `used` (the photos other categories have taken), or None. Never raises."""
+    if not settings.UNSPLASH_ACCESS_KEY:
+        return None
     key = f"unsplash:{query.strip().lower()}"
-    data = cache.get(key)
-    if data:
-        return data
+    photos = cache.get(key)
+    if photos is None:                   # not cached yet: ask Unsplash for its top 5
+        try:
+            response = requests.get(
+                UNSPLASH_URL,
+                params={"query": query, "per_page": 5, "orientation": "landscape"},
+                headers={"Authorization": f"Client-ID {settings.UNSPLASH_ACCESS_KEY}"},
+                timeout=5,
+            )
+            response.raise_for_status()
+        except requests.RequestException:
+            return None                  # don't cache failures; the category still saves
+        photos = [
+            {
+                "photo_url": photo["urls"]["small"],
+                "photographer_name": photo["user"]["name"],
+                "photographer_url": f'{photo["user"]["links"]["html"]}?{UTM}',
+            }
+            for photo in response.json().get("results", [])
+        ]
+        cache.set(key, photos, HIT_TTL if photos else 60 * 60)   # an empty list = "no photo found", remembered for an hour
 
-    try:
-        response = requests.get(
-            "https://api.unsplash.com/search/photos",
-            params={"query": query, "per_page": 1},
-            headers={"Authorization": f"Client-ID {settings.UNSPLASH_ACCESS_KEY}"},
-            timeout=5,
-        )
-        response.raise_for_status()
-    except requests.RequestException:
-        return None
-
-    results = response.json()["results"]
-    if not results:
-        return None
-    photo = results[0]
-    data = {
-        "photo_url": photo["urls"]["small"],
-        "photographer_name": photo["user"]["name"],
-        "photographer_url": photo["user"]["links"]["html"] + "?utm_source=mandarin_match&utm_medium=referral",
-    }
-    cache.set(key, data, 60 * 60 * 24)
-    return data
+    for photo in photos:                 # the first photo nobody else is using
+        if photo["photo_url"] not in used:
+            return photo
+    return photos[0] if photos else None
 
 
-def category_data(category):
-    """A category as JSON, plus its word count and Unsplash photo."""
+def category_data(category, used=None):
+    """A category as JSON, plus its word count and Unsplash photo. `used` holds the photos already given to other categories in the list."""
+    used = set() if used is None else used
     data = CategorySerializer(category).data
     data["word_count"] = category.words.count()
-    data["photo"] = fetch_photo(category.name)
+    data["photo"] = fetch_photo(category.name, used)
+    if data["photo"]:
+        used.add(data["photo"]["photo_url"])
     return data
 
 
 class AllCategories(APIView):
     def get(self, request):
         categories = request.user.categories.all()
-        return Response([category_data(c) for c in categories], status=s.HTTP_200_OK)
+        used = set()                                   # photos already given to a category in this list
+        return Response([category_data(c, used) for c in categories], status=s.HTTP_200_OK)
 
     def post(self, request):
         data = request.data.copy()
