@@ -53,7 +53,7 @@ def lookup_english(text):
 
 
 def fetch_photo(query, used=()):
-    """A photo for a category name that is not already in `used` (the photos other categories have taken), or None. Never raises."""
+    """A photo for a category name that is not already in `used` (the photos other categories have taken), or None if Unsplash is unavailable or has no match. A failed request is not cached."""
     if not settings.UNSPLASH_ACCESS_KEY:
         return None
     key = f"unsplash:{query.strip().lower()}"
@@ -206,7 +206,7 @@ class AllHSKWords(APIView):
     """The read-only HSK pool. Only get is defined, so POST / PUT / DELETE give 405 automatically."""
 
     def get(self, request):
-        words = HSKWord.objects.all()
+        words = HSKWord.objects.order_by("hsk_level", "id")
         search = request.query_params.get("search", "").strip()
         if search:
             words = words.filter(english__icontains=search)

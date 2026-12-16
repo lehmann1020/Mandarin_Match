@@ -1,4 +1,3 @@
-from django.shortcuts import render
 import json
 from pathlib import Path
 from django.conf import settings
@@ -53,7 +52,11 @@ class LoginView(APIView):
     authentication_classes = []
 
     def post(self, request):
-        user = authenticate(request, username=request.data.get("email"), password=request.data.get("password"))
+        body = request.data if isinstance(request.data, dict) else {}      # a JSON list or string has no .get()
+        email, password = body.get("email"), body.get("password")
+        if not email or not password:
+            return Response({"detail": "Email and password are required."}, status=s.HTTP_400_BAD_REQUEST)
+        user = authenticate(request, username=email, password=password)
         if user is None:
             return Response({"detail": "Invalid email or password."}, status=s.HTTP_401_UNAUTHORIZED)
         token, _ = Token.objects.get_or_create(user=user)
