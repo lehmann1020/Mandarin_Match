@@ -19,6 +19,13 @@ MYMEMORY_URL = "https://api.mymemory.translated.net/get"
 UNSPLASH_URL = "https://api.unsplash.com/search/photos"
 UTM = "utm_source=mandarin_match&utm_medium=referral"
 HAS_HANZI = re.compile(r"[一-鿿]")
+# Better Unsplash search terms for categories whose bare name matches poorly ("Family" returned a dairy barn).
+# A category's own `photo_search` text wins; anything not listed here is searched by its name.
+PHOTO_QUERIES = {
+    "animals": "wildlife animals",
+    "travel": "airport travel",
+    "family": "family portrait",
+}
 HIT_TTL = 60 * 60 * 24 * 7      # 7 days
 MISS_TTL = 60 * 10              # remember "no result" briefly so we don't hammer the API
 
@@ -90,7 +97,8 @@ def category_data(category, used=None):
     used = set() if used is None else used
     data = CategorySerializer(category).data
     data["word_count"] = category.words.count()
-    data["photo"] = fetch_photo(category.name, used)
+    query = category.photo_search.strip() or PHOTO_QUERIES.get(category.name.strip().lower(), category.name)
+    data["photo"] = fetch_photo(query, used)
     if data["photo"]:
         used.add(data["photo"]["photo_url"])
     return data

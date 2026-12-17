@@ -59,3 +59,27 @@ class VocabApiTests(APITestCase):
         fake.assert_called_once_with("to eat")
         with patch("vocab_app.views.fetch_photo", return_value=None):
             self.assertEqual(self.client.get(f"/api/v1/words/{word.id}/photo/").status_code, 404)
+
+    def test_category_photo_uses_a_better_search_term_when_one_is_set(self):
+        Category.objects.create(user=self.alice, name="Animals")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice_token.key}")
+        with patch("vocab_app.views.fetch_photo", return_value=None) as fake:
+            self.assertEqual(self.client.get("/api/v1/categories/").status_code, 200)
+        searched = [call.args[0] for call in fake.call_args_list]
+        self.assertIn("wildlife animals", searched)    # Animals uses its hint
+        self.assertIn("Food", searched)                # no hint: searched by name
+
+    def test_photo_search_text_overrides_the_name(self):
+        Category.objects.create(user=self.alice, name="Animals", photo_search="cowboy hat")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice_token.key}")
+        with patch("vocab_app.views.fetch_photo", return_value=None) as fake:
+            response = self.client.get("/api/v1/categories/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("cowboy hat", [call.args[0] for call in fake.call_args_list])
+
+    def test_photo_search_can_be_set_when_creating_a_category(self):
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice_token.key}")
+        with patch("vocab_app.views.fetch_photo", return_value=None):
+            response = self.client.post("/api/v1/categories/", {"name": "Howdy", "photo_search": "cowboy hat"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["photo_search"], "cowboy hat")

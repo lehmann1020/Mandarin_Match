@@ -6,7 +6,7 @@ import { extractError } from "../utilities";
 
 export default function CategoriesPage() {
   const [categories, setCategories] = useState(useLoaderData());
-  const [form, setForm] = useState({ name: "", description: "" });
+  const [form, setForm] = useState({ name: "", description: "", photo_search: "" });
   const [error, setError] = useState("");
 
   const create = async (e) => {                                // CREATE
@@ -14,7 +14,7 @@ export default function CategoriesPage() {
     try {
       const created = await createCategory(form);
       setCategories([...categories, created]);
-      setForm({ name: "", description: "" });
+      setForm({ name: "", description: "", photo_search: "" });
       setError("");
     } catch (err) {
       setError(extractError(err));
@@ -28,6 +28,8 @@ export default function CategoriesPage() {
           onChange={(e) => setForm({ ...form, name: e.target.value })} required />
         <input className="flex-1 rounded border p-2" placeholder="Description (optional)" value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        <input className="rounded border p-2" placeholder="Photo search (optional, e.g. cowboy hat)" value={form.photo_search}
+          onChange={(e) => setForm({ ...form, photo_search: e.target.value })} />
         <button className="rounded bg-red-700 px-4 text-white">Add</button>
         {error && <p className="w-full text-red-600">{error}</p>}
       </form>

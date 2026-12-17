@@ -6,7 +6,7 @@ from .models import Category, HSKWord, Word
 class CategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = Category
-        fields = ["id", "user", "name", "description", "created_at"]
+        fields = ["id", "user", "name", "description", "photo_search", "created_at"]
         extra_kwargs = {"user": {"write_only": True}}
 
 
