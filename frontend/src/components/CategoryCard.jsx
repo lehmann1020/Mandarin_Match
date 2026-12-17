@@ -33,7 +33,7 @@ export default function CategoryCard({ category, onChange, onDelete }) {
     <li className="overflow-hidden rounded border">
       {c.photo && (
         <>
-          <img src={c.photo.photo_url} alt="" className="h-32 w-full object-cover" />
+          <img src={c.photo.photo_url} alt="" className="aspect-[2/1] w-full object-cover" />
           <p className="px-3 pt-1 text-xs text-gray-500">
             Photo by <a className="underline" href={c.photo.photographer_url}>{c.photo.photographer_name}</a> on{" "}
             <a className="underline" href={`https://unsplash.com/${UTM}`}>Unsplash</a>
