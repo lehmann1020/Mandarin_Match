@@ -45,6 +45,7 @@ export const getWords = async (categoryId) => (await api.get(`categories/${categ
 export const createWord = async (categoryId, word) => (await api.post(`categories/${categoryId}/words/`, word)).data;
 export const updateWord = async (id, changes) => (await api.patch(`words/${id}/`, changes)).data;
 export const deleteWord = async (id) => { await api.delete(`words/${id}/`); };
+export const getWordPhoto = async (id) => (await api.get(`words/${id}/photo/`)).data;
 
 // ---------- HSK pool, online lookup, game ----------
 export const searchHSK = async (search) => (await api.get("hsk-words/", { params: { search } })).data;

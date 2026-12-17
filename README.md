@@ -11,7 +11,7 @@ Mandarin Match is a Chinese vocabulary app. Users build their own categories (Fo
 - Read-only HSK 1–6 word pool you can search and add from
 - Look up a word that isn't in the HSK pool and add the suggestion
 - Match game: three columns of tiles (hanzi, pinyin, English) for a category
-- Category cover photos
+- Category cover photos, plus a "click for picture" link on each word that loads an Unsplash photo on demand
 
 ## External APIs
 
@@ -45,6 +45,7 @@ All routes are under `/api/v1/`. Everything except register and login needs a lo
 | GET, POST | `/categories/<id>/words/` | List or add words in a category |
 | GET | `/categories/<id>/game/?count=<n>` | Words for the match game |
 | GET, PUT, PATCH, DELETE | `/words/<id>/` | One word |
+| GET | `/words/<id>/photo/` | Unsplash photo for one word (fetched only when requested) |
 | GET | `/hsk-words/?search=<text>&level=<1-6>` | Search the read-only HSK pool |
 | GET | `/lookup/?q=<english>` | MyMemory translation suggestion |
 

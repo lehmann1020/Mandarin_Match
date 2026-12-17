@@ -202,6 +202,18 @@ class AWord(APIView):
         return Response(status=s.HTTP_204_NO_CONTENT)
 
 
+class WordPhoto(APIView):
+    """An Unsplash photo for one word. Only fetched when the user asks for it, so it uses no quota until then."""
+
+    def get(self, request, id):
+        word = get_object_or_404(Word, id=id, category__user=request.user)
+        query = re.split(r"[;,]", word.english)[0].strip() or word.english   # "to eat; to have a meal" -> "to eat"
+        photo = fetch_photo(query)
+        if photo is None:
+            return Response({"detail": "No photo found."}, status=s.HTTP_404_NOT_FOUND)
+        return Response(photo, status=s.HTTP_200_OK)
+
+
 class AllHSKWords(APIView):
     """The read-only HSK pool. Only get is defined, so POST / PUT / DELETE give 405 automatically."""
 
