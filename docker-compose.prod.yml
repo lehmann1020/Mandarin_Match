@@ -1,0 +1,9 @@
+# Production overrides, layered on top of docker-compose.yml on the server:
+#   sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  nginx:
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx/default.prod.conf:/etc/nginx/conf.d/default.conf:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
