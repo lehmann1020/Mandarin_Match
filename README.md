@@ -73,10 +73,9 @@ You need Docker with Docker Compose.
    docker compose up --build
    ```
 
-4. In a second terminal, create the tables and load the HSK word pool:
+4. The backend creates the database tables itself when it starts (`start_server_prod.sh` runs `migrate`). In a second terminal, load the HSK word pool once:
 
    ```bash
-   docker compose exec backend python manage.py migrate
    docker compose exec backend python manage.py loaddata hsk_words.json
    ```
 
@@ -91,6 +90,8 @@ docker compose exec backend python manage.py test
 After changing `.env`, recreate the backend with `docker compose up -d backend` (`restart` does not reload it).
 
 ## Deployment
+
+When the backend starts with migrations waiting, `start_server_prod.sh` first saves a database dump to `backups/` (the newest 5 are kept, and `backups/` is git-ignored) and refuses to migrate if the dump fails. Restore one with `docker compose exec -T db pg_restore -U <user> -d <db> --clean < backups/<file>.dump`.
 
 The app runs on one AWS EC2 instance (Ubuntu, `t3.micro`) with Docker Compose. A Let's Encrypt certificate for the DuckDNS domain is issued with Certbot, and Nginx terminates HTTPS.
 

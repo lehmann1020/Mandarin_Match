@@ -1,3 +1,4 @@
+# from django.contrib.auth.password_validation import validate_password
 from rest_framework import serializers
 
 from .models import AppUser
@@ -9,6 +10,12 @@ class RegisterSerializer(serializers.ModelSerializer):
     class Meta:
         model = AppUser
         fields = ("id", "username", "email", "password")
+
+    # Uncomment (with the import above) to enforce the AUTH_PASSWORD_VALIDATORS listed in settings.py
+    # Commented so simple test passwords work.
+    # def validate_password(self, value):
+    #     validate_password(value)
+    #     return value
 
     def create(self, validated_data):
         return AppUser.objects.create_user(**validated_data)

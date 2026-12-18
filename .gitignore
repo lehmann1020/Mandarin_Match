@@ -6,6 +6,7 @@ __pycache__/
 staticfiles/
 dist/
 *.pem
+backups/
 docker-compose.override.yml
 .DS_Store
 /research/

@@ -3,6 +3,10 @@ ENV PYTHONUNBUFFERED=1
 
 WORKDIR /app
 
+# pg_dump, for the backup that start_server_prod.sh takes before migrating
+RUN apt-get update && apt-get install -y --no-install-recommends postgresql-client \
+    && rm -rf /var/lib/apt/lists/*
+
 RUN pip install --upgrade pip
 COPY requirements.txt .
 RUN pip install -r requirements.txt
@@ -13,4 +17,5 @@ RUN SECRET_KEY=only-for-collectstatic python manage.py collectstatic --noinput
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "gunicorn mandarin_proj.wsgi:application --bind 0.0.0.0:${PORT:-8000} --workers 2"]
+# Migrates, then starts gunicorn
+CMD ["sh", "start_server_prod.sh"]

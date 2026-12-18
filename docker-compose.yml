@@ -21,6 +21,8 @@ services:
     build: ./backend
     container_name: django-container
     env_file: .env
+    volumes:
+      - ./backups:/backups      # database dumps taken before a migration (git-ignored)
     depends_on:
       db:
         condition: service_healthy
