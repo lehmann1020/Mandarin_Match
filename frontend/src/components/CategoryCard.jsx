@@ -9,14 +9,22 @@ const UTM = "?utm_source=mandarin_match&utm_medium=referral";
 export default function CategoryCard({ category, onChange, onDelete }) {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(category.name);
-  const [photoSearch, setPhotoSearch] = useState(category.photo_search ?? "");
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
 
   const save = async () => {                                   // UPDATE
     try {
-      onChange(await updateCategory(category.id, { name, photo_search: photoSearch }));
+      onChange(await updateCategory(category.id, { name }));
       setEditing(false);
+      setError("");
+    } catch (err) {
+      setError(extractError(err));
+    }
+  };
+
+  const changePhoto = async () => {                            // cycles through the photos already found, so it costs no new search
+    try {
+      onChange(await updateCategory(category.id, { photo_index: (category.photo.position + 1) % category.photo.total }));
       setError("");
     } catch (err) {
       setError(extractError(err));
@@ -44,13 +52,11 @@ export default function CategoryCard({ category, onChange, onDelete }) {
         {editing ? (
           <div className="flex flex-wrap gap-2">
             <input className="flex-1 rounded border p-1" value={name} onChange={(e) => setName(e.target.value)} />
-            <input className="flex-1 rounded border p-1" placeholder="Photo search (optional)" value={photoSearch}
-              onChange={(e) => setPhotoSearch(e.target.value)} />
             <button onClick={save} className="underline">Save</button>
-            <button onClick={() => { setEditing(false); setName(c.name); setPhotoSearch(c.photo_search ?? ""); setError(""); }} className="underline">Cancel</button>
+            <button onClick={() => { setEditing(false); setName(c.name); setError(""); }} className="underline">Cancel</button>
           </div>
         ) : (
-          <Link to={`/categories/${c.id}`} className="text-lg font-semibold">{c.name}</Link>
+          <Link to={`/categories/${c.id}`} className="text-lg font-semibold underline">{c.name}</Link>
         )}
         {error && <p className="text-sm text-red-600">{error}</p>}
         <p className="text-sm text-gray-600">{c.description}</p>
@@ -58,6 +64,7 @@ export default function CategoryCard({ category, onChange, onDelete }) {
         <div className="mt-2 flex gap-3 text-sm">
           <Link to={`/categories/${c.id}/play`} className="underline">Play</Link>
           <button onClick={() => setEditing(true)} className="underline">Edit</button>
+          {c.photo?.total > 1 && <button onClick={changePhoto} className="underline">Change photo</button>}
           <button onClick={() => setConfirming(true)} className="underline text-red-700">Delete</button>
         </div>
       </div>

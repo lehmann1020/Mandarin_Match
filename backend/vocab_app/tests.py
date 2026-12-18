@@ -5,6 +5,7 @@ from rest_framework.throttling import SimpleRateThrottle
 
 from user_app.models import AppUser
 from vocab_app.models import Category, Word
+from vocab_app.services import photo_cache_key
 
 
 def relax_throttles(test):
@@ -76,21 +77,6 @@ class VocabApiTests(APITestCase):
         searched = [call.args[0] for call in fake.call_args_list]
         self.assertIn("wildlife animals", searched)    # Animals uses its hint
         self.assertIn("Food", searched)                # no hint: searched by name
-
-    def test_photo_search_text_overrides_the_name(self):
-        Category.objects.create(user=self.alice, name="Animals", photo_search="cowboy hat")
-        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice_token.key}")
-        with patch("vocab_app.views.fetch_photo", return_value=None) as fake:
-            response = self.client.get("/api/v1/categories/")
-        self.assertEqual(response.status_code, 200)
-        self.assertIn("cowboy hat", [call.args[0] for call in fake.call_args_list])
-
-    def test_photo_search_can_be_set_when_creating_a_category(self):
-        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice_token.key}")
-        with patch("vocab_app.views.fetch_photo", return_value=None):
-            response = self.client.post("/api/v1/categories/", {"name": "Howdy", "photo_search": "cowboy hat"})
-        self.assertEqual(response.status_code, 201)
-        self.assertEqual(response.data["photo_search"], "cowboy hat")
 
 
 class VocabFailurePathTests(APITestCase):
@@ -169,3 +155,124 @@ class VocabFailurePathTests(APITestCase):
     def test_login_with_wrong_password_is_rejected(self):
         response = self.client.post("/api/v1/auth/login/", {"email": "alice@example.com", "password": "wrong"})
         self.assertEqual(response.status_code, 401)
+
+
+class CategoryNameTests(APITestCase):
+    def setUp(self):
+        relax_throttles(self)
+        self.alice = AppUser.objects.create_user(email="alice@example.com", username="alice", password="pass12345")
+        self.bob = AppUser.objects.create_user(email="bob@example.com", username="bob", password="pass12345")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice.auth_token.key}")
+        self.food = Category.objects.create(user=self.alice, name="Food")
+        patcher = patch("vocab_app.views.fetch_photo", return_value=None)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def post(self, name):
+        return self.client.post("/api/v1/categories/", {"name": name})
+
+    def test_duplicate_name_ignores_case(self):
+        for name in ["food", "FOOD", "Food", " food "]:
+            response = self.post(name)
+            self.assertEqual(response.status_code, 400, name)
+        self.assertEqual(Category.objects.filter(user=self.alice).count(), 1)
+
+    def test_extra_spaces_are_trimmed_and_collapsed(self):
+        response = self.post("  Fast    Food ")
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["name"], "Fast Food")
+        self.assertEqual(self.post("fast food").status_code, 400)
+
+    def test_renaming_to_another_categorys_name_in_a_different_case_is_rejected(self):
+        other = Category.objects.create(user=self.alice, name="Travel")
+        response = self.client.patch(f"/api/v1/categories/{other.id}/", {"name": "fOOd"})
+        self.assertEqual(response.status_code, 400)
+
+    def test_a_category_can_change_the_case_of_its_own_name(self):
+        response = self.client.patch(f"/api/v1/categories/{self.food.id}/", {"name": "FOOD"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["name"], "FOOD")
+
+    def test_other_users_can_use_the_same_name_in_any_case(self):
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.bob.auth_token.key}")
+        self.assertEqual(self.post("FOOD").status_code, 201)
+
+
+class ChangePhotoTests(APITestCase):
+    PHOTOS = [{"photo_url": f"https://example.com/{i}.jpg", "photographer_name": "Sam", "photographer_url": "https://example.com/sam"} for i in range(3)]
+
+    def setUp(self):
+        relax_throttles(self)
+        self.alice = AppUser.objects.create_user(email="alice@example.com", username="alice", password="pass12345")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice.auth_token.key}")
+        self.category = Category.objects.create(user=self.alice, name="Family")
+
+    def test_fetch_photo_uses_the_cache_and_the_users_pick_wraps_around(self):
+        from django.core.cache import cache
+        from django.test import override_settings
+        from vocab_app.services import fetch_photo
+        cache.set(photo_cache_key("test pick"), self.PHOTOS, 60)
+        with override_settings(UNSPLASH_ACCESS_KEY="x"):
+            self.assertEqual(fetch_photo("test pick", index=1)["photo_url"], self.PHOTOS[1]["photo_url"])
+            self.assertEqual(fetch_photo("test pick", index=4)["position"], 1)           # 4 % 3
+            auto = fetch_photo("test pick", used={self.PHOTOS[0]["photo_url"]})           # automatic skips a photo already shown
+            self.assertEqual((auto["position"], auto["total"]), (1, 3))
+        cache.delete(photo_cache_key("test pick"))
+
+    def test_change_photo_saves_the_pick_and_asks_for_it(self):
+        with patch("vocab_app.views.fetch_photo", return_value=None) as fake:
+            response = self.client.patch(f"/api/v1/categories/{self.category.id}/", {"photo_index": 2})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["photo_index"], 2)
+        self.assertEqual(fake.call_args.args[2], 2)
+
+    def test_renaming_a_category_resets_the_photo_pick(self):
+        self.category.photo_index = 2
+        self.category.save()
+        with patch("vocab_app.views.fetch_photo", return_value=None):
+            response = self.client.patch(f"/api/v1/categories/{self.category.id}/", {"name": "Relatives"})
+        self.assertIsNone(response.data["photo_index"])
+
+    def test_other_users_cannot_change_my_categorys_photo(self):
+        bob = AppUser.objects.create_user(email="bob@example.com", username="bob", password="pass12345")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {bob.auth_token.key}")
+        self.assertEqual(self.client.patch(f"/api/v1/categories/{self.category.id}/", {"photo_index": 1}).status_code, 404)
+
+
+class PhotoScreeningTests(APITestCase):
+    @staticmethod
+    def result(n, alt=None, description=None):
+        return {"alt_description": alt, "description": description, "urls": {"small": f"https://example.com/{n}.jpg"},
+                "user": {"name": "Sam", "links": {"html": "https://unsplash.com/@sam"}}}
+
+    def test_photos_with_nude_captions_are_dropped_and_five_safe_ones_kept(self):
+        from unittest.mock import MagicMock
+        from django.core.cache import cache
+        from django.test import override_settings
+        from vocab_app.services import fetch_photo
+        results = [
+            self.result(0, alt="topless man wearing a cap"),
+            self.result(1, alt="grayscale photo of NAKED woman"),
+            self.result(2, alt="Black and white study of a nude human form"),
+            self.result(3, description="A sensual portrait"),
+            self.result(20, alt="a close up of a man's chest with no shirt on"),
+            self.result(21, alt="shirtless man at the beach"),
+            *[self.result(n, alt=f"a hand holding a cup {n}") for n in range(4, 12)],
+        ]
+        reply = MagicMock(status_code=200)
+        reply.json.return_value = {"results": results}
+        cache.delete(photo_cache_key("screen test"))
+        with override_settings(UNSPLASH_ACCESS_KEY="x"), patch("vocab_app.services.requests.get", return_value=reply) as get:
+            first = fetch_photo("screen test", index=0)
+        params = get.call_args.kwargs["params"]
+        self.assertEqual((params["per_page"], params["content_filter"]), (10, "high"))
+        self.assertEqual(first["total"], 5)                                   # only the safe ones, capped at 5
+        kept = cache.get(photo_cache_key("screen test"))
+        self.assertEqual([p["photo_url"] for p in kept], [f"https://example.com/{n}.jpg" for n in range(4, 9)])
+        cache.delete(photo_cache_key("screen test"))
+
+    def test_ordinary_captions_are_not_blocked(self):
+        from vocab_app.services import is_safe
+        for caption in ["a classical building", "grilled chicken breast with rice", "an assassin in a game", "a hand holding a cup"]:
+            self.assertTrue(is_safe({"alt_description": caption}), caption)
+        self.assertTrue(is_safe({"alt_description": None, "description": None}))

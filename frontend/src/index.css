@@ -1,1 +1,7 @@
 @import "tailwindcss";
+
+/* Tailwind 4 gives buttons the arrow cursor; clickable things should show the hand */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}

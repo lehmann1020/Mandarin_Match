@@ -10,6 +10,13 @@ MYMEMORY_URL = "https://api.mymemory.translated.net/get"
 UNSPLASH_URL = "https://api.unsplash.com/search/photos"
 UTM = "utm_source=mandarin_match&utm_medium=referral"
 HAS_HANZI = re.compile(r"[一-鿿]")
+PHOTOS_KEPT = 5                 # photos kept per search
+PHOTOS_REQUESTED = 10           # asked for, so enough remain after screening
+# Unsplash's own safe-search filter still lets nude photos through (a "Body" search returned them), so captions are screened too.
+BLOCKED_CAPTION = re.compile(
+    r"\b(nude|nudes|nudity|naked|topless|bottomless|undressed|lingerie|underwear|erotic|sexy|sensual|seductive|porn\w*|fetish|buttocks|boobs?|shirtless|no shirt|without a shirt|bare[- ]chest(?:ed)?)\b",
+    re.IGNORECASE,
+)
 HIT_TTL = 60 * 60 * 24 * 7      # 7 days
 MISS_TTL = 60 * 10              # remember "no result" briefly so we don't hammer the API
 
@@ -43,17 +50,30 @@ def lookup_english(text):
     return result
 
 
-def fetch_photo(query, used=()):
-    """A photo for a category name that is not already in `used` (the photos other categories have taken), or None if Unsplash is unavailable or has no match. A failed request is not cached."""
+def photo_cache_key(query):
+    return f"unsplash:v2:{query.strip().lower()}"        # v2: lists cached before the caption screening are ignored
+
+
+def is_safe(photo):
+    """False when an Unsplash result's own description mentions anything in BLOCKED_CAPTION."""
+    caption = f'{photo.get("alt_description") or ""} {photo.get("description") or ""}'
+    return not BLOCKED_CAPTION.search(caption)
+
+
+def fetch_photo(query, used=(), index=None):
+    """A photo for a search text, or None if Unsplash is unavailable or has no match. A failed request is not cached.
+    index=None: the first photo not already in `used` (the photos other categories have taken).
+    index=n: the user's pick, the n-th cached photo (wrapping around), whatever other categories show.
+    The photo comes back with its `position` and the `total` number of photos, so the caller can ask for the next one."""
     if not settings.UNSPLASH_ACCESS_KEY:
         return None
-    key = f"unsplash:{query.strip().lower()}"
+    key = photo_cache_key(query)
     photos = cache.get(key)
-    if photos is None:                   # not cached yet: ask Unsplash for its top 5
+    if photos is None:                   # not cached yet: ask Unsplash for its top results
         try:
             response = requests.get(
                 UNSPLASH_URL,
-                params={"query": query, "per_page": 5, "orientation": "landscape"},
+                params={"query": query, "per_page": PHOTOS_REQUESTED, "orientation": "landscape", "content_filter": "high"},
                 headers={"Authorization": f"Client-ID {settings.UNSPLASH_ACCESS_KEY}"},
                 timeout=5,
             )
@@ -67,10 +87,14 @@ def fetch_photo(query, used=()):
                 "photographer_url": f'{photo["user"]["links"]["html"]}?{UTM}',
             }
             for photo in response.json().get("results", [])
-        ]
+            if is_safe(photo)
+        ][:PHOTOS_KEPT]
         cache.set(key, photos, HIT_TTL if photos else 60 * 60)   # an empty list = "no photo found", remembered for an hour
 
-    for photo in photos:                 # the first photo nobody else is using
-        if photo["photo_url"] not in used:
-            return photo
-    return photos[0] if photos else None
+    if not photos:
+        return None
+    if index is not None:
+        position = index % len(photos)
+    else:                                # the first photo nobody else is using
+        position = next((i for i, photo in enumerate(photos) if photo["photo_url"] not in used), 0)
+    return {**photos[position], "position": position, "total": len(photos)}

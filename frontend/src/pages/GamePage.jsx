@@ -22,23 +22,29 @@ export default function GamePage() {
   const [selected, setSelected] = useState({});     // { hanzi: wordId, pinyin: wordId, english: wordId }
   const [cleared, setCleared] = useState([]);       // word ids
   const [attempts, setAttempts] = useState(0);
+  const [locked, setLocked] = useState(false);      // true while a wrong match is showing; clicks are ignored
 
   const playAgain = async () => {
     const next = await getGameWords(id);
     setWords(next);
     setColumns(makeColumns(next));
-    setSelected({}); setCleared([]); setAttempts(0);
+    setSelected({}); setCleared([]); setAttempts(0); setLocked(false);
   };
 
   const pick = (column, wordId) => {
-    if (cleared.includes(wordId)) return;
+    if (locked || cleared.includes(wordId)) return;
     const next = { ...selected, [column]: selected[column] === wordId ? undefined : wordId };
     setSelected(next);
     if (COLUMNS.every((c) => next[c] !== undefined)) {          // one tile from each column
       setAttempts((a) => a + 1);
       const ids = COLUMNS.map((c) => next[c]);
-      if (ids.every((x) => x === ids[0])) setCleared((c) => [...c, ids[0]]);
-      setTimeout(() => setSelected({}), 400);                    // match clears it, a miss just resets
+      if (ids.every((x) => x === ids[0])) {
+        setCleared((c) => [...c, ids[0]]);                       // a match clears at once, so the next click is never lost
+        setSelected({});
+      } else {
+        setLocked(true);                                         // a miss stays on screen briefly, ignoring clicks
+        setTimeout(() => { setSelected({}); setLocked(false); }, 600);
+      }
     }
   };
 

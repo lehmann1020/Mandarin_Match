@@ -11,3 +11,4 @@ docker-compose.override.yml
 .DS_Store
 /research/
 .claude/settings.local.json
+PROJECT_OVERVIEW.md

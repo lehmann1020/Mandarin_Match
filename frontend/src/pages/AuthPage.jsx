@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { logIn, register } from "../api";
-import { extractError } from "../utilities";
+import { defaultUsername, extractError } from "../utilities";
 
 export default function AuthPage() {
   const navigate = useNavigate();
@@ -33,8 +33,9 @@ export default function AuthPage() {
       <h1 className="text-2xl font-bold">{isRegister ? "Create account" : "Log in"}</h1>
       {error && <p className="text-red-600">{error}</p>}
       {isRegister && (
-        <input className="rounded border p-2" placeholder="Username" value={username}
-          onChange={(e) => setUsername(e.target.value)} required />
+        <input className="rounded border p-2" aria-label="Username (optional)"
+          placeholder={defaultUsername(email) || "Username (optional, defaults to the start of your email)"} value={username}
+          onChange={(e) => setUsername(e.target.value)} />
       )}
       <input className="rounded border p-2" type="email" placeholder="Email" value={email}
         onChange={(e) => setEmail(e.target.value)} required />

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { deleteWord, getWordPhoto, updateWord } from "../api";
+import { extractError } from "../utilities";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 
 const UNSPLASH_HOME = "https://unsplash.com/?utm_source=mandarin_match&utm_medium=referral";
@@ -8,14 +9,21 @@ export default function WordRow({ word, onChange, onDelete }) {
   const [editing, setEditing] = useState(false);
   const [english, setEnglish] = useState(word.english);
   const [confirming, setConfirming] = useState(false);
+  const [error, setError] = useState("");
   const [showPhoto, setShowPhoto] = useState(false);
   const [photo, setPhoto] = useState(null);                    // loaded the first time the link is clicked
   const [photoStatus, setPhotoStatus] = useState("idle");      // idle | loading | missing | error
 
   const save = async () => {                                   // UPDATE
-    onChange(await updateWord(word.id, { english }));
-    setEditing(false);
+    try {
+      onChange(await updateWord(word.id, { english }));
+      setEditing(false);
+      setError("");
+    } catch (err) {
+      setError(extractError(err));                             // e.g. a blank English meaning
+    }
   };
+  const cancelEdit = () => { setEditing(false); setEnglish(word.english); setError(""); };
   const remove = async () => {                                 // DELETE
     await deleteWord(word.id);
     onDelete(word.id);
@@ -39,14 +47,22 @@ export default function WordRow({ word, onChange, onDelete }) {
         <td className="py-1 text-xl">{word.hanzi}</td>
         <td>{word.pinyin}</td>
         <td>
-          {editing ? <input className="rounded border p-1" value={english} onChange={(e) => setEnglish(e.target.value)} />
-                   : word.english}
+          {editing ? (
+            <>
+              <input className="rounded border p-1" aria-label="English meaning" value={english} onChange={(e) => setEnglish(e.target.value)} />
+              {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+            </>
+          ) : word.english}
         </td>
         <td>{word.hsk_level ?? "–"}</td>
         <td className="space-x-3 text-sm">
           <button onClick={togglePhoto} className="underline">{showPhoto ? "hide picture" : "click for picture"}</button>
-          {editing ? <button onClick={save} className="underline">Save</button>
-                   : <button onClick={() => setEditing(true)} className="underline">Edit</button>}
+          {editing ? (
+            <>
+              <button onClick={save} className="underline">Save</button>
+              <button onClick={cancelEdit} className="underline">Cancel</button>
+            </>
+          ) : <button onClick={() => setEditing(true)} className="underline">Edit</button>}
           <button onClick={() => setConfirming(true)} className="underline text-red-700">Delete</button>
           {confirming && <ConfirmDeleteModal title={word.hanzi} onCancel={() => setConfirming(false)} onConfirm={remove} />}
         </td>

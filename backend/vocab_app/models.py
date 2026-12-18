@@ -6,7 +6,7 @@ class Category(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="categories")
     name = models.CharField(max_length=100)
     description = models.TextField(blank=True)
-    photo_search = models.CharField(max_length=100, blank=True)   # optional Unsplash search text; blank = use the name
+    photo_index = models.PositiveSmallIntegerField(null=True, blank=True)   # which of the cached photos the user picked; null = automatic
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

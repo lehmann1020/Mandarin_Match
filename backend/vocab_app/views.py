@@ -14,7 +14,7 @@ from .services import fetch_photo, lookup_english
 MIN_GAME_WORDS = 4
 MAX_GAME_WORDS = 6
 # Better Unsplash search terms for categories whose bare name matches poorly ("Family" returned a dairy barn).
-# A category's own `photo_search` text wins; anything not listed here is searched by its name.
+# Anything not listed here is searched by its name.
 PHOTO_QUERIES = {
     "animals": "wildlife animals",
     "travel": "airport travel",
@@ -27,8 +27,8 @@ def category_data(category, used=None):
     used = set() if used is None else used
     data = CategorySerializer(category).data
     data["word_count"] = category.words.count()
-    query = category.photo_search.strip() or PHOTO_QUERIES.get(category.name.strip().lower(), category.name)
-    data["photo"] = fetch_photo(query, used)
+    query = PHOTO_QUERIES.get(category.name.strip().lower(), category.name)
+    data["photo"] = fetch_photo(query, used, category.photo_index)
     if data["photo"]:
         used.add(data["photo"]["photo_url"])
     return data

@@ -4,7 +4,7 @@ from rest_framework.authtoken.models import Token
 from rest_framework.test import APITestCase
 from rest_framework.throttling import SimpleRateThrottle
 
-from .models import AppUser
+from .models import AppUser, default_username
 
 
 def relax_throttles(test):
@@ -20,7 +20,7 @@ class AppUserManagerTests(APITestCase):
 
     def test_create_user_hashes_password_normalizes_email_and_makes_a_token(self):
         user = AppUser.objects.create_user(email="Sam@EXAMPLE.com", username="sam", password="pass12345")
-        self.assertEqual(user.email, "Sam@example.com")        # domain lowercased
+        self.assertEqual(user.email, "sam@example.com")        # stored lowercase
         self.assertTrue(user.check_password("pass12345"))
         self.assertNotEqual(user.password, "pass12345")
         self.assertTrue(Token.objects.filter(user=user).exists())
@@ -59,3 +59,54 @@ class AppUserManagerTests(APITestCase):
         response = self.client.patch("/api/v1/auth/me/", {"first_name": "Eve", "last_name": "Lee"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["first_name"], "Eve")
+
+    def test_username_is_optional_and_defaults_to_a_title_cased_start_of_the_email(self):
+        response = self.client.post("/api/v1/auth/register/", {"email": "Cy@Example.com", "password": "a-long-pass-123"})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["username"], "Cy")
+        named = self.client.post("/api/v1/auth/register/", {"username": "Cy Two", "email": "cy2@example.com", "password": "a-long-pass-123"})
+        self.assertEqual(named.data["username"], "Cy Two")
+
+    def test_clearing_the_username_goes_back_to_the_default(self):
+        self.client.post("/api/v1/auth/register/", {"username": "Dot", "email": "dot@example.com", "password": "a-long-pass-123"})
+        self.client.post("/api/v1/auth/login/", {"email": "dot@example.com", "password": "a-long-pass-123"})
+        response = self.client.patch("/api/v1/auth/me/", {"username": "  "})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["username"], "Dot")
+
+    def test_usernames_do_not_have_to_be_unique(self):
+        AppUser.objects.create_user(email="a@example.com", username="Sam", password="pass12345")
+        response = self.client.post("/api/v1/auth/register/", {"username": "Sam", "email": "b@example.com", "password": "a-long-pass-123"})
+        self.assertEqual(response.status_code, 201)
+
+    def test_login_ignores_the_case_of_the_email(self):
+        self.client.post("/api/v1/auth/register/", {"username": "kim", "email": "Kim@Example.com", "password": "a-long-pass-123"})
+        self.assertEqual(AppUser.objects.get(username="kim").email, "kim@example.com")
+        for email in ["kim@example.com", "KIM@EXAMPLE.COM", "Kim@Example.com"]:
+            response = self.client.post("/api/v1/auth/login/", {"email": email, "password": "a-long-pass-123"})
+            self.assertEqual(response.status_code, 200, email)
+
+    def test_emails_are_unique_ignoring_case(self):
+        AppUser.objects.create_user(email="lee@example.com", username="lee", password="pass12345")
+        response = self.client.post("/api/v1/auth/register/", {"username": "lee2", "email": "LEE@example.com", "password": "a-long-pass-123"})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("email", response.data)
+
+    def test_changing_email_is_lowercased_and_cannot_take_anothers(self):
+        AppUser.objects.create_user(email="max@example.com", username="max", password="pass12345")
+        self.client.post("/api/v1/auth/register/", {"username": "ann", "email": "ann@example.com", "password": "a-long-pass-123"})
+        self.client.post("/api/v1/auth/login/", {"email": "ann@example.com", "password": "a-long-pass-123"})
+        self.assertEqual(self.client.patch("/api/v1/auth/me/", {"email": "MAX@example.com"}).status_code, 400)
+        response = self.client.patch("/api/v1/auth/me/", {"email": "Ann.New@Example.com"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.data["email"], "ann.new@example.com")
+        self.assertEqual(self.client.patch("/api/v1/auth/me/", {"email": "ANN.NEW@example.com"}).status_code, 200)
+
+    def test_default_username_is_the_start_of_the_email_with_a_capital(self):
+        for email, expected in [("kim@example.com", "Kim"), ("john.smith@example.com", "John.smith"),
+                                ("ANN_LEE-99@example.com", "Ann_lee-99"), ("o'brien@example.com", "O'brien"),
+                                ("sam+work@example.com", "Sam+work")]:
+            self.assertEqual(default_username(email), expected, email)
+        user = AppUser.objects.create_user(email="John.Smith@Example.com", password="pass12345")
+        self.assertEqual(user.username, "John.smith")
+        self.assertEqual(AppUser.objects.create_user(email="x@example.com", username="mcX", password="pass12345").username, "mcX")
