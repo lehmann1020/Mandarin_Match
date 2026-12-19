@@ -18,8 +18,8 @@ export default function App() {
         <Link to="/" className="text-lg font-bold">Mandarin Match</Link>
         {user && (
           <div className="flex gap-4 text-sm">
-            <Link to="/account" className="underline">{user.username}</Link>
-            <button onClick={handleLogOut} className="underline">Log out</button>
+            <Link to="/account" className="underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">{user.username}</Link>
+            <button onClick={handleLogOut} className="underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center">Log out</button>
           </div>
         )}
       </nav>

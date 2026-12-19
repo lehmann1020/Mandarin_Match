@@ -4,6 +4,7 @@ import { deleteCategory, updateCategory } from "../api";
 import { extractError } from "../utilities";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 
+const ACTION = "underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center";   // bigger tap targets below 640px only
 const UTM = "?utm_source=mandarin_match&utm_medium=referral";
 
 export default function CategoryCard({ category, onChange, onDelete }) {
@@ -61,11 +62,11 @@ export default function CategoryCard({ category, onChange, onDelete }) {
         {error && <p className="text-sm text-red-600">{error}</p>}
         <p className="text-sm text-gray-600">{c.description}</p>
         <p className="text-sm">{c.word_count} words</p>
-        <div className="mt-2 flex gap-3 text-sm">
-          <Link to={`/categories/${c.id}/play`} className="underline">Play</Link>
-          <button onClick={() => setEditing(true)} className="underline">Edit</button>
-          {c.photo?.total > 1 && <button onClick={changePhoto} className="underline">Change photo</button>}
-          <button onClick={() => setConfirming(true)} className="underline text-red-700">Delete</button>
+        <div className="mt-2 flex flex-wrap gap-x-4 text-sm">
+          <Link to={`/categories/${c.id}/play`} className={ACTION}>Play</Link>
+          <button onClick={() => setEditing(true)} className={ACTION}>Edit</button>
+          {c.photo?.total > 1 && <button onClick={changePhoto} className={ACTION}>Change photo</button>}
+          <button onClick={() => setConfirming(true)} className={`${ACTION} text-red-700`}>Delete</button>
         </div>
       </div>
       {confirming && (

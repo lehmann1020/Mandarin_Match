@@ -45,9 +45,9 @@ export default function CategoryDetailPage() {
       <h1 className="my-2 text-2xl font-bold">{category.name}</h1>
       <Link to={`/categories/${category.id}/play`} className="text-sm underline">Play match game</Link>
 
-      <table className="my-4 w-full text-left">                    {/* READ */}
-        <thead><tr><th>Hanzi</th><th>Pinyin</th><th>English</th><th>HSK</th><th /></tr></thead>
-        <tbody>
+      <table className="my-4 w-full text-left max-sm:block">                    {/* READ */}
+        <thead className="max-sm:hidden"><tr><th>Hanzi</th><th>Pinyin</th><th>English</th><th>HSK</th><th /></tr></thead>
+        <tbody className="max-sm:block">
           {words.map((w) => (
             <WordRow key={w.id} word={w}
               onChange={(updated) => setWords(words.map((x) => (x.id === updated.id ? updated : x)))}

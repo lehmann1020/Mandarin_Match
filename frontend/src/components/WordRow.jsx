@@ -3,6 +3,9 @@ import { deleteWord, getWordPhoto, updateWord } from "../api";
 import { extractError } from "../utilities";
 import ConfirmDeleteModal from "./ConfirmDeleteModal";
 
+// Phones (max-sm) only: bigger tap targets. From 640px up these add nothing.
+const ACTION = "underline max-sm:inline-flex max-sm:min-h-11 max-sm:items-center max-sm:pr-2";
+
 const UNSPLASH_HOME = "https://unsplash.com/?utm_source=mandarin_match&utm_medium=referral";
 
 export default function WordRow({ word, onChange, onDelete }) {
@@ -43,33 +46,33 @@ export default function WordRow({ word, onChange, onDelete }) {
 
   return (
     <>
-      <tr className="border-t">
-        <td className="py-1 text-xl">{word.hanzi}</td>
+      <tr className="border-t max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3 max-sm:py-3">
+        <td className="py-1 text-xl max-sm:py-0">{word.hanzi}</td>
         <td>{word.pinyin}</td>
-        <td>
+        <td className="max-sm:basis-full">
           {editing ? (
             <>
-              <input className="rounded border p-1" aria-label="English meaning" value={english} onChange={(e) => setEnglish(e.target.value)} />
+              <input className="rounded border p-1 max-sm:w-full max-sm:p-2" aria-label="English meaning" value={english} onChange={(e) => setEnglish(e.target.value)} />
               {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
             </>
           ) : word.english}
         </td>
-        <td>{word.hsk_level ?? "–"}</td>
-        <td className="space-x-3 text-sm">
-          <button onClick={togglePhoto} className="underline">{showPhoto ? "hide picture" : "click for picture"}</button>
+        <td className="max-sm:basis-full max-sm:text-sm max-sm:text-gray-500"><span className="sm:hidden">HSK </span>{word.hsk_level ?? "–"}</td>
+        <td className="space-x-3 text-sm max-sm:flex max-sm:basis-full max-sm:flex-wrap max-sm:space-x-0">
+          <button onClick={togglePhoto} className={ACTION}>{showPhoto ? "hide picture" : "click for picture"}</button>
           {editing ? (
             <>
-              <button onClick={save} className="underline">Save</button>
-              <button onClick={cancelEdit} className="underline">Cancel</button>
+              <button onClick={save} className={ACTION}>Save</button>
+              <button onClick={cancelEdit} className={ACTION}>Cancel</button>
             </>
-          ) : <button onClick={() => setEditing(true)} className="underline">Edit</button>}
-          <button onClick={() => setConfirming(true)} className="underline text-red-700">Delete</button>
+          ) : <button onClick={() => setEditing(true)} className={ACTION}>Edit</button>}
+          <button onClick={() => setConfirming(true)} className={`${ACTION} text-red-700`}>Delete</button>
           {confirming && <ConfirmDeleteModal title={word.hanzi} onCancel={() => setConfirming(false)} onConfirm={remove} />}
         </td>
       </tr>
       {showPhoto && (
         <tr>
-          <td colSpan={5} className="pb-3 text-sm">
+          <td colSpan={5} className="pb-3 text-sm max-sm:block">
             {photoStatus === "loading" && <p>Loading picture…</p>}
             {photoStatus === "missing" && <p>No picture found for “{word.english}”.</p>}
             {photoStatus === "error" && <p>Could not load the picture. Try again later.</p>}

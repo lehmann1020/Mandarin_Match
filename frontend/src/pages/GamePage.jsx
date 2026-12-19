@@ -101,7 +101,7 @@ export default function GamePage() {
         <div role="group" aria-label="Game mode" className="flex overflow-hidden rounded border text-sm">
           {[["Easy Mode", true], ["Normal Mode", false]].map(([label, wantEasy]) => (
             <button key={label} onClick={() => chooseMode(wantEasy)} aria-pressed={easy === wantEasy}
-              className={`px-3 py-1 ${easy === wantEasy ? "bg-green-700 text-white" : "bg-gray-100 text-gray-500"}`}>
+              className={`px-3 py-1 max-sm:py-2.5 ${easy === wantEasy ? "bg-green-700 text-white" : "bg-gray-100 text-gray-500"}`}>
               {label}
             </button>
           ))}
