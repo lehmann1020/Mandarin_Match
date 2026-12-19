@@ -6,23 +6,33 @@ export const api = axios.create({
 });
 
 // ---------- Authentication ----------
+// Several loaders ask "who is logged in?" at the same moment (the root loader and the page's loader), so callers that
+// arrive together share one request. Anything that changes who is logged in forgets the shared answer first.
+let pendingMe = null;
+const forgetMe = () => { pendingMe = null; };
+
 export const register = async (username, email, password) => {
+  forgetMe();
   const { data } = await api.post("auth/register/", { username, email, password });
+  forgetMe();
   return data;
 };
 export const logIn = async (email, password) => {
+  forgetMe();
   const { data } = await api.post("auth/login/", { email, password });
+  forgetMe();
   return data;
 };
 export const logOut = async () => {
+  forgetMe();
   try {
     await api.post("auth/logout/");
   } catch (err) {
     console.error(err);
   }
+  forgetMe();
 };
-// The current user, or null when there is no valid login cookie
-export const getMe = async () => {
+const fetchMe = async () => {
   try {
     const { data } = await api.get("auth/me/");
     return data;
@@ -31,7 +41,26 @@ export const getMe = async () => {
     throw err;
   }
 };
-export const updateAccount = async (changes) => (await api.patch("auth/me/", changes)).data;
+// The current user, or null when there is no valid login cookie
+export const getMe = () => {
+  if (!pendingMe) {
+    pendingMe = fetchMe();
+    setTimeout(forgetMe, 1000);                  // only share with callers that arrive right now
+  }
+  return pendingMe;
+};
+export const updateAccount = async (changes) => {
+  forgetMe();
+  const data = (await api.patch("auth/me/", changes)).data;
+  forgetMe();
+  return data;
+};
+export const deleteAccount = async () => {
+  forgetMe();
+  const response = await api.delete("auth/me/");
+  forgetMe();
+  return response;
+};
 
 // ---------- Categories ----------
 export const getCategories = async () => (await api.get("categories/")).data;

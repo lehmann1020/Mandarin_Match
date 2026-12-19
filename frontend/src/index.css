@@ -5,3 +5,17 @@ button:not(:disabled),
 [role="button"]:not([aria-disabled="true"]) {
   cursor: pointer;
 }
+
+
+/* A wrong match in the game: the three tiles shake for a second */
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 50%, 90% { transform: translateX(-6px); }
+  30%, 70% { transform: translateX(6px); }
+}
+.shake {
+  animation: shake 1s ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .shake { animation: none; }
+}

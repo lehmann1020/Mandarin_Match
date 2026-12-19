@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { updateAccount } from "../api";
+import ChangePasswordModal from "../components/ChangePasswordModal";
+import DeleteAccountModal from "../components/DeleteAccountModal";
 import { defaultUsername, extractError } from "../utilities";
 
 export default function AccountPage() {
@@ -8,9 +10,11 @@ export default function AccountPage() {
   const { user, setUser } = useOutletContext();
   const [form, setForm] = useState({
     username: user?.username ?? "", email: user?.email ?? "",
-    first_name: user?.first_name ?? "", last_name: user?.last_name ?? "", password: "",
+    first_name: user?.first_name ?? "", last_name: user?.last_name ?? "",
   });
   const [message, setMessage] = useState("");
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const update = (field) => (e) => {
     setForm({ ...form, [field]: e.target.value });
@@ -20,7 +24,6 @@ export default function AccountPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     const changes = { username: form.username, email: form.email, first_name: form.first_name, last_name: form.last_name };
-    if (form.password) changes.password = form.password;        // only send when changing it
     try {
       setUser(await updateAccount(changes));
       navigate("/");                                            // saved: back to the home screen
@@ -30,6 +33,7 @@ export default function AccountPage() {
   };
 
   return (
+    <>
     <form onSubmit={handleSubmit} className="flex max-w-sm flex-col gap-3">
       <Link to="/" className="text-sm underline">← Back</Link>
       <h1 className="text-2xl font-bold">Account</h1>
@@ -45,12 +49,18 @@ export default function AccountPage() {
       <label className="flex flex-col gap-1 text-sm">Email
         <input className="rounded border p-2" type="email" value={form.email} onChange={update("email")} />
       </label>
-      <label className="flex flex-col gap-1 text-sm">New password (optional)
-        <input className="rounded border p-2" type="password" autoComplete="new-password"
-          value={form.password} onChange={update("password")} />
-      </label>
       <button className="rounded bg-red-700 p-2 text-white">Save</button>
-      {message && <p className="text-sm">{message}</p>}
+      <button type="button" onClick={() => setChangingPassword(true)} className="rounded border p-2">Change password</button>
+      <button type="button" onClick={() => setDeleting(true)} className="rounded border border-red-700 p-2 text-red-700">Delete account</button>
+      {message && <p role="status" className="text-sm">{message}</p>}
     </form>
+    {/* outside the form above: forms cannot be nested */}
+    {changingPassword && (
+      <ChangePasswordModal onChanged={() => setMessage("Password changed.")} onClose={() => setChangingPassword(false)} />
+    )}
+    {deleting && (
+      <DeleteAccountModal onDeleted={() => { setUser(null); navigate("/auth"); }} onClose={() => setDeleting(false)} />
+    )}
+    </>
   );
 }

@@ -110,3 +110,25 @@ class AppUserManagerTests(APITestCase):
         user = AppUser.objects.create_user(email="John.Smith@Example.com", password="pass12345")
         self.assertEqual(user.username, "John.smith")
         self.assertEqual(AppUser.objects.create_user(email="x@example.com", username="mcX", password="pass12345").username, "mcX")
+
+    def test_deleting_the_account_removes_the_user_and_everything_they_own(self):
+        from vocab_app.models import Category, Word
+        self.client.post("/api/v1/auth/register/", {"username": "gone", "email": "gone@example.com", "password": "a-long-pass-123"})
+        self.client.post("/api/v1/auth/login/", {"email": "gone@example.com", "password": "a-long-pass-123"})
+        keeper = AppUser.objects.create_user(email="keeper@example.com", password="pass12345")
+        kept = Category.objects.create(user=keeper, name="Mine")
+        Word.objects.create(category=kept, hanzi="水", pinyin="shuǐ", english="water")
+        gone = AppUser.objects.get(email="gone@example.com")
+        self.assertTrue(Category.objects.filter(user=gone).exists())            # the 8 starter categories
+        response = self.client.delete("/api/v1/auth/me/")
+        self.assertEqual(response.status_code, 204)
+        self.assertFalse(AppUser.objects.filter(email="gone@example.com").exists())
+        self.assertFalse(Category.objects.filter(user_id=gone.id).exists())
+        self.assertFalse(Word.objects.filter(category__user_id=gone.id).exists())
+        self.assertFalse(Token.objects.filter(user_id=gone.id).exists())
+        self.assertEqual(self.client.get("/api/v1/auth/me/").status_code, 401)  # the cookie no longer works
+        self.assertTrue(Category.objects.filter(id=kept.id).exists())            # other users are untouched
+        self.assertEqual(Word.objects.filter(category=kept).count(), 1)
+
+    def test_deleting_the_account_needs_a_login(self):
+        self.assertEqual(self.client.delete("/api/v1/auth/me/").status_code, 401)

@@ -39,8 +39,8 @@ All routes are under `/api/v1/`. Everything except register and login needs a lo
 | POST | `/auth/register/` | Create an account (seeds starter categories) |
 | POST | `/auth/login/` | Log in (sets an HttpOnly cookie) |
 | POST | `/auth/logout/` | Log out |
-| GET, PATCH | `/auth/me/` | View or update your account |
-| GET, POST | `/categories/` | List or create your categories |
+| GET, PATCH, DELETE | `/auth/me/` | View, update or permanently delete your account |
+| GET, POST | `/categories/` | List or create your categories (`seed_words: true` also copies up to 10 matching HSK words in) |
 | GET, PUT, PATCH, DELETE | `/categories/<id>/` | One category |
 | GET, POST | `/categories/<id>/words/` | List or add words in a category |
 | GET | `/categories/<id>/game/?count=<n>` | Words for the match game |
@@ -90,6 +90,8 @@ docker compose exec backend python manage.py test
 After changing `.env`, recreate the backend with `docker compose up -d backend` (`restart` does not reload it).
 
 ## Deployment
+
+The HSK word list carries topic tags (see `backend/vocab_app/fixtures/README.md`). After deploying a change to `hsk_words.json`, reload it on the server with `docker compose exec backend python manage.py loaddata hsk_words.json`; it updates the pool rows and does not touch user data.
 
 When the backend starts with migrations waiting, `start_server_prod.sh` first saves a database dump to `backups/` (the newest 5 are kept, and `backups/` is git-ignored) and refuses to migrate if the dump fails. Restore one with `docker compose exec -T db pg_restore -U <user> -d <db> --clean < backups/<file>.dump`.
 

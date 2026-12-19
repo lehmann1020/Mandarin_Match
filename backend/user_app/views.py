@@ -82,3 +82,9 @@ class MeView(APIView):                               # needs a valid token; requ
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response(serializer.data)
+
+    def delete(self, request):
+        request.user.delete()                        # their categories, words and token go with them (cascade)
+        response = Response(status=s.HTTP_204_NO_CONTENT)
+        response.delete_cookie("token")
+        return response

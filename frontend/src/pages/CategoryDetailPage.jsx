@@ -31,6 +31,7 @@ export default function CategoryDetailPage() {
   };
 
   const lookupOnline = async () => {
+    setMessage("");
     try {
       setLookup(await lookupWord(search));
     } catch (err) {
@@ -73,8 +74,12 @@ export default function CategoryDetailPage() {
           ))}
         </ul>
       )}
-      {pool && pool.length === 0 && (
-        <p>Not in the HSK list. <button onClick={lookupOnline} className="underline">Look it up online</button></p>
+      {/* the online lookup is offered after every search, not only when the HSK list has no match */}
+      {pool && (
+        <p className="mt-2">
+          {pool.length === 0 ? "Not in the HSK list." : "Not the word you wanted?"}{" "}
+          <button onClick={lookupOnline} className="underline">Look it up online</button>
+        </p>
       )}
       {lookup && (
         <p className="mt-2 rounded border p-2">

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLoaderData, useParams } from "react-router-dom";
 import { getGameWords } from "../api";
 
 const COLUMNS = ["hanzi", "pinyin", "english"];
+const SHAKE_MS = 1000;                                          // a wrong pick stays red and shaking this long
 
 const shuffle = (list) => {
   const copy = [...list];
@@ -19,33 +20,74 @@ export default function GamePage() {
   const { words: firstWords, error } = useLoaderData();
   const [words, setWords] = useState(firstWords ?? []);
   const [columns, setColumns] = useState(makeColumns(firstWords ?? []));
-  const [selected, setSelected] = useState({});     // { hanzi: wordId, pinyin: wordId, english: wordId }
-  const [cleared, setCleared] = useState([]);       // word ids
+  const [selected, setSelected] = useState({});     // { hanzi: wordId, pinyin: wordId, english: wordId }, the tiles picked so far (blue)
+  const [cleared, setCleared] = useState([]);       // word ids that are fully matched (green)
   const [attempts, setAttempts] = useState(0);
-  const [locked, setLocked] = useState(false);      // true while a wrong match is showing; clicks are ignored
+  const [easy, setEasy] = useState(false);          // easy mode checks as soon as two tiles are picked
+  const [pair, setPair] = useState(null);           // easy mode: { id, columns } two tiles that are right and wait for the third (green)
+  const [miss, setMiss] = useState(null);           // the tiles that are red and shaking, [{ column, id }], or null
+  const missTimer = useRef(null);
+
+  useEffect(() => () => clearTimeout(missTimer.current), []);
+
+  const resetPicks = () => {
+    clearTimeout(missTimer.current);
+    setSelected({}); setPair(null); setMiss(null);
+  };
+  const chooseMode = (wantEasy) => {                                // matched words stay matched
+    if (wantEasy === easy) return;
+    resetPicks();
+    setEasy(wantEasy);
+  };
 
   const playAgain = async () => {
     const next = await getGameWords(id);
     setWords(next);
     setColumns(makeColumns(next));
-    setSelected({}); setCleared([]); setAttempts(0); setLocked(false);
+    resetPicks(); setCleared([]); setAttempts(0);
+  };
+
+  const flashMiss = (tiles) => {                                   // red and shaking for a second, then back to normal
+    setAttempts((a) => a + 1);
+    setSelected({});
+    setMiss(tiles);
+    missTimer.current = setTimeout(() => setMiss(null), SHAKE_MS);
   };
 
   const pick = (column, wordId) => {
-    if (locked || cleared.includes(wordId)) return;
+    if (miss || cleared.includes(wordId)) return;                  // clicks are ignored while tiles are shaking
+    if (pair) {                                                    // easy mode: two are right, this is the third tile
+      if (pair.columns.includes(column)) return;                   // those two columns are settled for this word
+      if (wordId === pair.id) {
+        setCleared((c) => [...c, wordId]);
+        setPair(null);
+        setAttempts((a) => a + 1);
+      } else {
+        flashMiss([{ column, id: wordId }]);                       // only the third tile goes red; the pair keeps its green
+      }
+      return;
+    }
     const next = { ...selected, [column]: selected[column] === wordId ? undefined : wordId };
     setSelected(next);
-    if (COLUMNS.every((c) => next[c] !== undefined)) {          // one tile from each column
-      setAttempts((a) => a + 1);
-      const ids = COLUMNS.map((c) => next[c]);
-      if (ids.every((x) => x === ids[0])) {
-        setCleared((c) => [...c, ids[0]]);                       // a match clears at once, so the next click is never lost
-        setSelected({});
-      } else {
-        setLocked(true);                                         // a miss stays on screen briefly, ignoring clicks
-        setTimeout(() => { setSelected({}); setLocked(false); }, 600);
-      }
+    const picked = COLUMNS.filter((c) => next[c] !== undefined);
+    const ids = picked.map((c) => next[c]);
+    const allSame = ids.every((x) => x === ids[0]);
+    if (easy && picked.length === 2) {
+      if (allSame) { setPair({ id: ids[0], columns: picked }); setSelected({}); }       // a right pair turns green and play goes on
+      else flashMiss(picked.map((c) => ({ column: c, id: next[c] })));
+    } else if (picked.length === COLUMNS.length) {                // normal mode: all three picked
+      if (allSame) { setCleared((c) => [...c, ids[0]]); setSelected({}); setAttempts((a) => a + 1); }
+      else flashMiss(picked.map((c) => ({ column: c, id: next[c] })));
     }
+  };
+
+  const isPairTile = (column, wordId) => pair && pair.id === wordId && pair.columns.includes(column);
+  const tileClass = (column, wordId) => {
+    const size = `min-h-14 rounded border p-2 ${column === "hanzi" ? "text-xl" : "text-sm"}`;
+    if (cleared.includes(wordId) || isPairTile(column, wordId)) return `${size} border-green-500 bg-green-100 text-green-800`;   // matched
+    if (miss?.some((t) => t.column === column && t.id === wordId)) return `${size} shake border-red-600 bg-red-100`;           // wrong
+    if (selected[column] === wordId) return `${size} border-blue-600 bg-blue-100`;                                              // picked
+    return `${size} bg-white`;
   };
 
   if (error) return <div><p className="text-red-600">{error}</p><Link to={`/categories/${id}`} className="underline">Back</Link></div>;
@@ -54,11 +96,31 @@ export default function GamePage() {
   return (
     <div>
       <Link to={`/categories/${id}`} className="text-sm underline">← Back</Link>
-      <p className="my-2 text-sm">Attempts: {attempts}</p>
+      <div className="my-2 flex items-center justify-between">
+        <p className="text-sm">Attempts: {attempts}</p>
+        <div role="group" aria-label="Game mode" className="flex overflow-hidden rounded border text-sm">
+          {[["Easy Mode", true], ["Normal Mode", false]].map(([label, wantEasy]) => (
+            <button key={label} onClick={() => chooseMode(wantEasy)} aria-pressed={easy === wantEasy}
+              className={`px-3 py-1 ${easy === wantEasy ? "bg-green-700 text-white" : "bg-gray-100 text-gray-500"}`}>
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {!done && (
+        <p className="mb-2 text-sm text-gray-600">
+          {easy
+            ? "Easy mode: pick two tiles and a right pair turns green at once."
+            : "Normal mode: pick one tile from each column; a right set of three turns green."}
+        </p>
+      )}
       {done ? (
         <div className="rounded border p-4 text-center">
           <p className="text-xl font-bold">All matched in {attempts} attempts!</p>
-          <button onClick={playAgain} className="mt-3 rounded bg-red-700 px-4 py-2 text-white">Play again</button>
+          <div className="mt-3 flex justify-center gap-3">
+            <button onClick={playAgain} className="rounded bg-red-700 px-4 py-2 text-white">Play again</button>
+            <Link to="/" className="rounded border px-4 py-2">Return to Home</Link>
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-3 gap-2">
@@ -67,12 +129,10 @@ export default function GamePage() {
               {columns[column].map((w) => (
                 <button
                   key={w.id}
-                  disabled={cleared.includes(w.id)}
+                  disabled={cleared.includes(w.id) || isPairTile(column, w.id)}
                   onClick={() => pick(column, w.id)}
-                  className={`min-h-14 rounded border p-2 ${
-                    cleared.includes(w.id) ? "bg-green-100 text-gray-400"
-                    : selected[column] === w.id ? "border-red-700 bg-red-50" : "bg-white"
-                  } ${column === "hanzi" ? "text-xl" : "text-sm"}`}
+                  aria-pressed={selected[column] === w.id}
+                  className={tileClass(column, w.id)}
                 >
                   {w[column]}
                 </button>

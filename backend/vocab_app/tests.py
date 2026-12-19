@@ -276,3 +276,79 @@ class PhotoScreeningTests(APITestCase):
         for caption in ["a classical building", "grilled chicken breast with rice", "an assassin in a game", "a hand holding a cup"]:
             self.assertTrue(is_safe({"alt_description": caption}), caption)
         self.assertTrue(is_safe({"alt_description": None, "description": None}))
+
+
+class SeedCategoryTests(APITestCase):
+    def setUp(self):
+        relax_throttles(self)
+        from vocab_app.models import HSKWord
+        self.user = AppUser.objects.create_user(email="seed@example.com", password="pass12345")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.user.auth_token.key}")
+        for i in range(12):                              # more matches than the limit, harder levels created first
+            HSKWord.objects.create(hanzi=f"食{i}", pinyin="shí", english=f"food item {i}", hsk_level=6 - i % 6)
+        HSKWord.objects.create(hanzi="食物", pinyin="shí wù", english="food; foods", hsk_level=1)
+        HSKWord.objects.create(hanzi="麦", pinyin="mài", english="seafood", hsk_level=1)   # "food" only inside another word
+
+    def create(self, **body):
+        with patch("vocab_app.views.fetch_photo", return_value=None):
+            return self.client.post("/api/v1/categories/", {"name": "Food", **body}, format="json")
+
+    def test_seeds_up_to_ten_matching_words_easiest_first(self):
+        response = self.create(seed_words=True)
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.data["seeded"], 10)
+        self.assertEqual(response.data["word_count"], 10)
+        words = Category.objects.get(id=response.data["id"]).words.all()
+        self.assertNotIn("麦", [w.hanzi for w in words])                 # whole word only: "seafood" does not match
+        self.assertEqual(words.filter(hsk_level=1).count(), 3)           # all three HSK 1 matches made the cut
+        self.assertEqual(min(w.hsk_level for w in words), 1)
+
+    def test_not_seeded_unless_asked(self):
+        response = self.create()
+        self.assertIsNone(response.data["seeded"])
+        self.assertEqual(response.data["word_count"], 0)
+
+    def test_no_match_starts_empty(self):
+        with patch("vocab_app.views.fetch_photo", return_value=None):
+            response = self.client.post("/api/v1/categories/", {"name": "Zzyzx", "seed_words": True}, format="json")
+        self.assertEqual(response.data["seeded"], 0)
+        self.assertEqual(response.data["word_count"], 0)
+
+    def test_plural_name_matches_singular_word(self):
+        from vocab_app.models import HSKWord
+        HSKWord.objects.create(hanzi="猫", pinyin="māo", english="cat", hsk_level=1)
+        with patch("vocab_app.views.fetch_photo", return_value=None):
+            response = self.client.post("/api/v1/categories/", {"name": "cat", "seed_words": True}, format="json")
+        self.assertEqual(response.data["seeded"], 1)
+
+
+class SeedByTopicTests(APITestCase):
+    def setUp(self):
+        relax_throttles(self)
+        from vocab_app.models import HSKWord
+        self.user = AppUser.objects.create_user(email="topic@example.com", password="pass12345")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.user.auth_token.key}")
+        HSKWord.objects.create(hanzi="红", pinyin="hóng", english="red", hsk_level=1, topics=["colors"])
+        HSKWord.objects.create(hanzi="蓝", pinyin="lán", english="blue", hsk_level=1, topics=["colors"])
+        HSKWord.objects.create(hanzi="狗", pinyin="gǒu", english="dog", hsk_level=1, topics=["animals"])
+        HSKWord.objects.create(hanzi="宠", pinyin="chǒng", english="to dote on", hsk_level=5, topics=[])
+
+    def seeded(self, name):
+        with patch("vocab_app.views.fetch_photo", return_value=None):
+            response = self.client.post("/api/v1/categories/", {"name": name, "seed_words": True}, format="json")
+        return response.data["seeded"], sorted(Category.objects.get(id=response.data["id"]).words.values_list("hanzi", flat=True))
+
+    def test_topic_tag_matches_even_when_the_name_is_not_in_the_meaning(self):
+        self.assertEqual(self.seeded("Colors"), (2, ["红", "蓝"]))          # "red" and "blue" never say "colors"
+
+    def test_singular_plural_and_case(self):
+        self.assertEqual(self.seeded("color")[0], 2)
+        self.assertEqual(self.seeded("COLORS")[0], 2)
+        self.assertEqual(self.seeded("  Animal  "), (1, ["狗"]))
+
+    def test_alias_names(self):
+        self.assertEqual(self.seeded("Pets"), (1, ["狗"]))
+        self.assertEqual(self.seeded("Colours")[0], 2)
+
+    def test_untagged_name_still_starts_empty(self):
+        self.assertEqual(self.seeded("Dancing"), (0, []))

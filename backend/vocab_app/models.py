@@ -43,6 +43,7 @@ class HSKWord(models.Model):
     pinyin = models.CharField(max_length=100)
     english = models.TextField()
     hsk_level = models.PositiveSmallIntegerField()
+    topics = models.JSONField(default=list, blank=True)   # everyday topics the word belongs to, e.g. ["food", "drink"]; used to seed new categories
 
     class Meta:
         ordering = ["hsk_level", "id"]

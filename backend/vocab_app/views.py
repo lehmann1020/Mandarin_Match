@@ -2,6 +2,7 @@ import random
 import re
 
 import requests
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework import status as s
 from rest_framework.response import Response
@@ -10,6 +11,30 @@ from rest_framework.views import APIView
 from .models import HSKWord, Word
 from .serializers import CategorySerializer, HSKWordSerializer, WordSerializer
 from .services import fetch_photo, lookup_english
+
+SEED_WORDS = 10
+# Other names a user might type for a topic tagged in hsk_words.json.
+TOPIC_ALIASES = {
+    "pet": "animals", "pets": "animals", "colour": "colors", "colours": "colors", "foods": "food", "drinks": "drink",
+    "beverage": "drink", "beverages": "drink", "trip": "travel", "trips": "travel", "vacation": "travel", "holiday": "travel",
+    "clothing": "clothes", "job": "work", "jobs": "work", "career": "work", "medical": "health", "medicine": "health",
+    "feeling": "emotions", "feelings": "emotions", "emotion": "emotions", "tech": "technology", "computers": "technology",
+    "transportation": "transport", "vehicles": "transport", "home": "house", "household": "house", "body parts": "body",
+    "town": "city", "family members": "family", "relatives": "family", "date": "time", "dates": "time", "days": "time",
+    "math": "numbers", "number": "numbers", "direction": "directions", "sport": "sports", "plants": "nature",
+}
+
+
+def topic_forms(name):
+    """The topic tags a category name could mean: the name, its singular/plural, and any alias."""
+    forms = {name, TOPIC_ALIASES.get(name, name)}
+    for form in list(forms):
+        forms.add(form + "s")
+        for ending in ("es", "s"):
+            if form.endswith(ending):
+                forms.add(form[: -len(ending)])
+    return {TOPIC_ALIASES.get(f, f) for f in forms}
+
 
 MIN_GAME_WORDS = 4
 MAX_GAME_WORDS = 6
@@ -34,6 +59,35 @@ def category_data(category, used=None):
     return data
 
 
+def seed_category(category):
+    """Copy up to SEED_WORDS pool words that belong to the category: tagged with a topic matching its name, or whose
+    English meaning contains the name as a whole word (plural allowed). Tagged words first, easiest HSK level first.
+    Nothing is added when no word matches. Returns how many were added."""
+    name = re.sub(r"\s+", " ", category.name).strip().lower()
+    if not name:
+        return 0
+    pattern = re.compile(rf"(?<![a-z]){re.escape(name)}(?:s|es)?(?![a-z])")
+    forms = topic_forms(name)
+    candidates = Q(english__icontains=name)
+    for form in forms:
+        candidates |= Q(topics__contains=[form])
+    tagged, by_meaning = [], []                          # topic-tagged words come first, meaning matches only fill the rest
+    for w in HSKWord.objects.filter(candidates).order_by("hsk_level", "id"):
+        if forms & set(w.topics):
+            tagged.append(w)
+        elif pattern.search(w.english.lower()):
+            by_meaning.append(w)
+    chosen, seen = [], set()
+    for w in tagged + by_meaning:
+        if w.hanzi not in seen:
+            seen.add(w.hanzi)
+            chosen.append(Word(category=category, hanzi=w.hanzi, pinyin=w.pinyin, english=w.english, hsk_level=w.hsk_level))
+        if len(chosen) == SEED_WORDS:
+            break
+    Word.objects.bulk_create(chosen)
+    return len(chosen)
+
+
 class AllCategories(APIView):
     def get(self, request):
         categories = request.user.categories.all()
@@ -46,7 +100,10 @@ class AllCategories(APIView):
         serializer = CategorySerializer(data=data)
         serializer.is_valid(raise_exception=True)
         category = serializer.save()
-        return Response(category_data(category), status=s.HTTP_201_CREATED)
+        seeded = seed_category(category) if data.get("seed_words") in (True, "true", "True", "on") else None
+        result = category_data(category)
+        result["seeded"] = seeded                      # how many pool words were added; null when seeding was not asked for
+        return Response(result, status=s.HTTP_201_CREATED)
 
 
 class ACategory(APIView):
