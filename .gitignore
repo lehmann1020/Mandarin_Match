@@ -12,3 +12,5 @@ docker-compose.override.yml
 /research/
 .claude/settings.local.json
 PROJECT_OVERVIEW.md
+REQUIREMENTS_STATUS.md
+VIDEO_SCRIPT.md

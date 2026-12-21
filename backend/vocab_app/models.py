@@ -25,6 +25,7 @@ class Word(models.Model):
     pinyin = models.CharField(max_length=100)          # tone marks, e.g. "nǐ hǎo"
     english = models.CharField(max_length=255)
     hsk_level = models.PositiveSmallIntegerField(null=True, blank=True)   # null = not from the pool
+    photo_index = models.PositiveSmallIntegerField(null=True, blank=True)   # which of the cached photos the user picked; null = first
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

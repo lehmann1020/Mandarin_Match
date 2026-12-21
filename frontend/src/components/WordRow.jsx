@@ -19,7 +19,9 @@ export default function WordRow({ word, onChange, onDelete }) {
 
   const save = async () => {                                   // UPDATE
     try {
-      onChange(await updateWord(word.id, { english }));
+      const saved = await updateWord(word.id, { english });
+      if (saved.english !== word.english) { setShowPhoto(false); setPhoto(null); }   // a new meaning is a new search
+      onChange(saved);
       setEditing(false);
       setError("");
     } catch (err) {
@@ -44,6 +46,16 @@ export default function WordRow({ word, onChange, onDelete }) {
     }
   };
 
+  const changePhoto = async () => {                            // cycles through the photos already found, so it costs no new search
+    try {
+      onChange(await updateWord(word.id, { photo_index: (photo.position + 1) % photo.total }));   // saved, like the category cards
+      setPhoto(await getWordPhoto(word.id));
+      setPhotoStatus("idle");
+    } catch {
+      setPhotoStatus("error");
+    }
+  };
+
   return (
     <>
       <tr className="border-t max-sm:flex max-sm:flex-wrap max-sm:items-baseline max-sm:gap-x-3 max-sm:py-3">
@@ -60,6 +72,7 @@ export default function WordRow({ word, onChange, onDelete }) {
         <td className="max-sm:basis-full max-sm:text-sm max-sm:text-gray-500"><span className="sm:hidden">HSK </span>{word.hsk_level ?? "–"}</td>
         <td className="space-x-3 text-sm max-sm:flex max-sm:basis-full max-sm:flex-wrap max-sm:space-x-0">
           <button onClick={togglePhoto} className={ACTION}>{showPhoto ? "hide picture" : "click for picture"}</button>
+          {showPhoto && photo?.total > 1 && <button onClick={changePhoto} className={ACTION}>Change photo</button>}
           {editing ? (
             <>
               <button onClick={save} className={ACTION}>Save</button>

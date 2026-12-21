@@ -1,8 +1,10 @@
 # Mandarin Match
 
-Mandarin Match is a Chinese vocabulary app. Users build their own categories (Food, Travel, Weather, ...) from a read-only HSK 1–6 word pool, then practice them in a tile-matching game that pairs each word's **hanzi**, **pinyin** and **English**. New accounts start with 8 seeded categories of 12 words each, and users can create, rename and delete their own categories and words.
+Mandarin Match is a Chinese vocabulary app. Users build their own categories from a read-only pool of over 5,000 HSK 1–6 words, then practice them in a tile-matching game that pairs each word's **hanzi** (characters), **pinyin** (pronunciation) and **English** meaning. Every new account comes preloaded with 8 starter categories of 12 words each, such as Food, Travel and Weather, and users can create, edit and delete their own categories and words.
 
 **Live site:** https://mandarin-match.duckdns.org
+
+> **Browser warning note:** the site uses a valid Let's Encrypt HTTPS certificate for `mandarin-match.duckdns.org`, but Google Safe Browsing may flag it with a "Dangerous" or "deceptive site" warning in Chrome. This is a false positive: the site is new, uses a free shared `duckdns.org` subdomain, and has a sign-up/login form, which phishing classifiers often flag. The site does not impersonate anything or collect anything beyond an email, a username and a password. A review request was submitted to Google on 2026-12-21. If the warning appears, the site still works: choose "Site is legitimate" or continue to the site.
 
 ## Features
 
@@ -64,7 +66,7 @@ You need Docker with Docker Compose.
 2. Edit `.env`:
    - Set `SECRET_KEY` (for example `openssl rand -hex 32`) and `POSTGRES_PASSWORD`.
    - Add `UNSPLASH_ACCESS_KEY` to get category photos. Without it the app still works, just without photos.
-   - `MYMEMORY_EMAIL` is optional.
+   - `MYMEMORY_EMAIL` is optional. If you add an email address, MyMemory raises the free translation limit from 5,000 to 50,000 characters per day (per [MyMemory's usage limits](https://mymemory.translated.net/doc/usagelimits.php)). Without one the online lookup still works within the lower limit.
    - Keep each value on its own line with no spaces around `=`.
 
 3. Start everything:
@@ -109,7 +111,8 @@ The server has its own hand-written `.env` with `DEBUG=False`, `COOKIE_SECURE=Tr
 
 - Auth tokens do not expire (cookie-based DRF token auth; no JWT refresh).
 - Cookie auth relies on `SameSite=Lax` and does not add CSRF tokens to the API.
-- Changing a password does not ask for the current password.
+- Changing a password or an email does not ask for the current password or send a confirmation email, because the app has no email service.
+- Google Safe Browsing may show a false-positive warning for the live site (see the note at the top).
 - Validation errors use DRF's default field-keyed format.
 - Unsplash's demo key is limited to 50 requests per hour, so photos are cached for 7 days.
 

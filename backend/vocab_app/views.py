@@ -198,12 +198,13 @@ class AWord(APIView):
 
 
 class WordPhoto(APIView):
-    """An Unsplash photo for one word. Only fetched when the user asks for it, so it uses no quota until then."""
+    """An Unsplash photo for one word. Only fetched when the user asks for it, so it uses no quota until then.
+    The photo the user picked with Change photo (word.photo_index) comes from the cached list, so it costs no extra Unsplash request."""
 
     def get(self, request, id):
         word = get_object_or_404(Word, id=id, category__user=request.user)
         query = re.split(r"[;,]", word.english)[0].strip() or word.english   # "to eat; to have a meal" -> "to eat"
-        photo = fetch_photo(query)
+        photo = fetch_photo(query, index=word.photo_index)
         if photo is None:
             return Response({"detail": "No photo found."}, status=s.HTTP_404_NOT_FOUND)
         return Response(photo, status=s.HTTP_200_OK)

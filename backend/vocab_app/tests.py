@@ -65,9 +65,20 @@ class VocabApiTests(APITestCase):
             response = self.client.get(f"/api/v1/words/{word.id}/photo/")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["photo_url"], photo["photo_url"])
-        fake.assert_called_once_with("to eat")
+        fake.assert_called_once_with("to eat", index=None)
         with patch("vocab_app.views.fetch_photo", return_value=None):
             self.assertEqual(self.client.get(f"/api/v1/words/{word.id}/photo/").status_code, 404)
+
+    def test_word_photo_uses_the_saved_choice_and_a_new_meaning_resets_it(self):
+        word = Word.objects.create(category=self.category, hanzi="水", pinyin="shuǐ", english="water")
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {self.alice_token.key}")
+        response = self.client.patch(f"/api/v1/words/{word.id}/", {"photo_index": 2}, format="json")
+        self.assertEqual(response.data["photo_index"], 2)
+        with patch("vocab_app.views.fetch_photo", return_value=None) as fake:
+            self.client.get(f"/api/v1/words/{word.id}/photo/")
+        self.assertEqual(fake.call_args.kwargs["index"], 2)
+        response = self.client.patch(f"/api/v1/words/{word.id}/", {"english": "river"}, format="json")
+        self.assertIsNone(response.data["photo_index"])
 
     def test_category_photo_uses_a_better_search_term_when_one_is_set(self):
         Category.objects.create(user=self.alice, name="Animals")

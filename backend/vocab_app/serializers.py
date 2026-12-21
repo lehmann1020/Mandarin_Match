@@ -32,8 +32,14 @@ class CategorySerializer(serializers.ModelSerializer):
 class WordSerializer(serializers.ModelSerializer):
     class Meta:
         model = Word
-        fields = ["id", "category", "hanzi", "pinyin", "english", "hsk_level", "created_at"]
+        fields = ["id", "category", "hanzi", "pinyin", "english", "hsk_level", "photo_index", "created_at"]
         extra_kwargs = {"category": {"write_only": True}}
+
+    def update(self, instance, validated_data):
+        changed = "english" in validated_data and validated_data["english"] != instance.english
+        if changed and "photo_index" not in validated_data:
+            validated_data["photo_index"] = None       # a new meaning means a new search, so the old choice no longer applies
+        return super().update(instance, validated_data)
 
 
 class HSKWordSerializer(serializers.ModelSerializer):
