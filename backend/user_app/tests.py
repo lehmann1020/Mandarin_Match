@@ -40,6 +40,15 @@ class AppUserManagerTests(APITestCase):
         for url in ["/admin/user_app/appuser/", "/admin/user_app/appuser/add/", f"/admin/user_app/appuser/{admin.id}/change/"]:
             self.assertEqual(self.client.get(url).status_code, 200, url)
 
+    def test_password_needs_at_least_six_characters(self):
+        short = self.client.post("/api/v1/auth/register/", {"email": "pw@example.com", "password": "12345"})
+        self.assertEqual(short.status_code, 400)
+        self.assertIn("password", short.data)
+        self.assertEqual(self.client.post("/api/v1/auth/register/", {"email": "pw@example.com", "password": "123456"}).status_code, 201)
+        self.client.post("/api/v1/auth/login/", {"email": "pw@example.com", "password": "123456"})
+        self.assertEqual(self.client.patch("/api/v1/auth/me/", {"password": "abcde"}).status_code, 400)     # changing it follows the same rule
+        self.assertEqual(self.client.patch("/api/v1/auth/me/", {"password": "abcdef"}).status_code, 200)
+
     def test_register_login_me_and_logout_still_work(self):
         response = self.client.post(
             "/api/v1/auth/register/", {"username": "dee", "email": "dee@example.com", "password": "a-long-pass-123"}
@@ -100,7 +109,9 @@ class AppUserManagerTests(APITestCase):
         response = self.client.patch("/api/v1/auth/me/", {"email": "Ann.New@Example.com"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["email"], "ann.new@example.com")
-        self.assertEqual(self.client.patch("/api/v1/auth/me/", {"email": "ANN.NEW@example.com"}).status_code, 200)
+        self.assertEqual(self.client.patch("/api/v1/auth/me/", {"email": "ANN.NEW@example.com"}).status_code, 200)   # your own email is fine
+        self.client.post("/api/v1/auth/logout/")
+        self.assertEqual(self.client.post("/api/v1/auth/login/", {"email": "ann.new@example.com", "password": "a-long-pass-123"}).status_code, 200)   # the new email logs in
 
     def test_default_username_is_the_start_of_the_email_with_a_capital(self):
         for email, expected in [("kim@example.com", "Kim"), ("john.smith@example.com", "John.smith"),

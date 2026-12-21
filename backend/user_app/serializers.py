@@ -9,7 +9,7 @@ def check_email_free(value, user=None):
     value = value.lower()
     taken = AppUser.objects.filter(email__iexact=value)
     if user is not None:
-        taken = taken.exclude(pk=user.pk)
+        taken = taken.exclude(pk=user.pk)                # your own email is not "taken"
     if taken.exists():
         raise serializers.ValidationError("A user with that email already exists.")
     return value
@@ -17,7 +17,7 @@ def check_email_free(value, user=None):
 
 
 class RegisterSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, min_length=8)
+    password = serializers.CharField(write_only=True, min_length=6)
 
     class Meta:
         model = AppUser
@@ -37,7 +37,7 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    password = serializers.CharField(write_only=True, required=False, min_length=8)
+    password = serializers.CharField(write_only=True, required=False, min_length=6)
 
     class Meta:
         model = AppUser

@@ -35,13 +35,13 @@ export default function AuthPage() {
     <form onSubmit={handleSubmit} className="mx-auto mt-20 flex max-w-sm flex-col gap-3 p-4">
       <h1 className="text-2xl font-bold">{isRegister ? "Create account" : "Log in"}</h1>
       {error && <p role="alert" className="text-red-600">{error}</p>}
-      {isRegister && (
-        <input className="rounded border p-2" aria-label="Username (optional)"
-          placeholder={defaultUsername(email) || "Username (optional, defaults to the start of your email)"} value={username}
-          onChange={(e) => setUsername(e.target.value)} />
-      )}
       <input className="rounded border p-2" type="email" placeholder="Email" value={email}
         onChange={(e) => setEmail(e.target.value)} required />
+      {isRegister && (
+        <input className="rounded border p-2" aria-label="Username (optional)"
+          placeholder={email ? `${defaultUsername(email)} (optional)` : "Username (optional)"} value={username}
+          onChange={(e) => setUsername(e.target.value)} />
+      )}
       <PasswordInput label="password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required
         autoComplete={isRegister ? "new-password" : "current-password"} />
       {isRegister && (

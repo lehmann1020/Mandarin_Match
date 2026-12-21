@@ -24,7 +24,7 @@ export default function GamePage() {
   const [cleared, setCleared] = useState([]);       // word ids that are fully matched (green)
   const [attempts, setAttempts] = useState(0);
   const [easy, setEasy] = useState(false);          // easy mode checks as soon as two tiles are picked
-  const [pair, setPair] = useState(null);           // easy mode: { id, columns } two tiles that are right and wait for the third (green)
+  const [pair, setPair] = useState(null);           // easy mode: { id, columns } two tiles that are correct and wait for the third (green)
   const [miss, setMiss] = useState(null);           // the tiles that are red and shaking, [{ column, id }], or null
   const missTimer = useRef(null);
 
@@ -56,7 +56,7 @@ export default function GamePage() {
 
   const pick = (column, wordId) => {
     if (miss || cleared.includes(wordId)) return;                  // clicks are ignored while tiles are shaking
-    if (pair) {                                                    // easy mode: two are right, this is the third tile
+    if (pair) {                                                    // easy mode: two are correct, this is the third tile
       if (pair.columns.includes(column)) return;                   // those two columns are settled for this word
       if (wordId === pair.id) {
         setCleared((c) => [...c, wordId]);
@@ -73,7 +73,7 @@ export default function GamePage() {
     const ids = picked.map((c) => next[c]);
     const allSame = ids.every((x) => x === ids[0]);
     if (easy && picked.length === 2) {
-      if (allSame) { setPair({ id: ids[0], columns: picked }); setSelected({}); }       // a right pair turns green and play goes on
+      if (allSame) { setPair({ id: ids[0], columns: picked }); setSelected({}); }       // a correct pair turns green and play goes on
       else flashMiss(picked.map((c) => ({ column: c, id: next[c] })));
     } else if (picked.length === COLUMNS.length) {                // normal mode: all three picked
       if (allSame) { setCleared((c) => [...c, ids[0]]); setSelected({}); setAttempts((a) => a + 1); }
@@ -110,8 +110,8 @@ export default function GamePage() {
       {!done && (
         <p className="mb-2 text-sm text-gray-600">
           {easy
-            ? "Easy mode: pick two tiles and a right pair turns green at once."
-            : "Normal mode: pick one tile from each column; a right set of three turns green."}
+            ? "Easy mode: pick two tiles and a correct pair turns green at once."
+            : "Normal mode: pick one tile from each column; a correct set of three turns green."}
         </p>
       )}
       {done ? (

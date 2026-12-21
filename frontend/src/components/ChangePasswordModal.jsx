@@ -37,7 +37,7 @@ export default function ChangePasswordModal({ onChanged, onClose }) {
         <h2 id="change-password-title" className="text-xl font-bold">Change password</h2>
         <div className="flex flex-col gap-1 text-sm">
           <label htmlFor="new-password">New password</label>
-          <PasswordInput id="new-password" label="new password" autoFocus required minLength={8} autoComplete="new-password"
+          <PasswordInput id="new-password" label="new password" autoFocus required minLength={6} autoComplete="new-password"
             value={password} onChange={(e) => { setPassword(e.target.value); setError(""); }} />
         </div>
         <div className="flex flex-col gap-1 text-sm">
