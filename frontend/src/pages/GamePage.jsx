@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLoaderData, useParams } from "react-router-dom";
+import { Link, useLoaderData, useOutletContext, useParams } from "react-router-dom";
 import { getGameWords } from "../api";
 
 const COLUMNS = ["hanzi", "pinyin", "english"];
@@ -15,20 +15,45 @@ const shuffle = (list) => {
 };
 const makeColumns = (words) => Object.fromEntries(COLUMNS.map((c) => [c, shuffle(words)]));
 
+// The board is saved in localStorage so a page refresh keeps it: loaded as the initial state, saved in an effect.
+// The key holds the user id too, so two accounts in one browser never see each other's game.
+const loadGame = (key) => {
+  try {
+    const game = JSON.parse(localStorage.getItem(key));
+    const valid = game && Array.isArray(game.words) && game.words.length > 0 && COLUMNS.every((c) => Array.isArray(game.columns?.[c]));
+    return valid ? game : null;
+  } catch {
+    return null;                                                // missing or damaged data: start a new game
+  }
+};
+
 export default function GamePage() {
   const { id } = useParams();
   const { words: firstWords, error } = useLoaderData();
-  const [words, setWords] = useState(firstWords ?? []);
-  const [columns, setColumns] = useState(makeColumns(firstWords ?? []));
-  const [selected, setSelected] = useState({});     // { hanzi: wordId, pinyin: wordId, english: wordId }, the tiles picked so far (blue)
-  const [cleared, setCleared] = useState([]);       // word ids that are fully matched (green)
-  const [attempts, setAttempts] = useState(0);
-  const [easy, setEasy] = useState(false);          // easy mode checks as soon as two tiles are picked
-  const [pair, setPair] = useState(null);           // easy mode: { id, columns } two tiles that are correct and wait for the third (green)
+  const { user } = useOutletContext();
+  const storageKey = `mandarin-match:game:${user?.id}:${id}`;
+  const [saved] = useState(() => loadGame(storageKey));             // the game from before a refresh, if there is one
+  const [words, setWords] = useState(saved?.words ?? firstWords ?? []);
+  const [columns, setColumns] = useState(saved?.columns ?? makeColumns(firstWords ?? []));
+  const [selected, setSelected] = useState(saved?.selected ?? {});  // { hanzi: wordId, pinyin: wordId, english: wordId }, the tiles picked so far (blue)
+  const [cleared, setCleared] = useState(saved?.cleared ?? []);     // word ids that are fully matched (green)
+  const [attempts, setAttempts] = useState(saved?.attempts ?? 0);
+  const [easy, setEasy] = useState(saved?.easy ?? false);           // easy mode checks as soon as two tiles are picked
+  const [pair, setPair] = useState(saved?.pair ?? null);            // easy mode: { id, columns } two tiles that are correct and wait for the third (green)
   const [miss, setMiss] = useState(null);           // the tiles that are red and shaking, [{ column, id }], or null
   const missTimer = useRef(null);
 
   useEffect(() => () => clearTimeout(missTimer.current), []);
+
+  useEffect(() => {                                              // save after every change (the red "miss" flash is not worth saving)
+    if (error) return;
+    try {
+      localStorage.setItem(storageKey, JSON.stringify({ words, columns, selected, cleared, attempts, easy, pair }));
+    } catch { /* storage full or blocked: the game still works, it just won't survive a refresh */ }
+  }, [error, storageKey, words, columns, selected, cleared, attempts, easy, pair]);
+
+  // A refresh reloads the page and never runs this. Leaving the page inside the app does, so Play always starts a new board.
+  useEffect(() => () => localStorage.removeItem(storageKey), [storageKey]);
 
   const resetPicks = () => {
     clearTimeout(missTimer.current);
