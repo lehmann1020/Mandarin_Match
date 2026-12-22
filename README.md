@@ -115,6 +115,7 @@ The server has its own hand-written `.env` with `DEBUG=False`, `COOKIE_SECURE=Tr
 - Google Safe Browsing may show a false-positive warning for the live site (see the note at the top).
 - Validation errors use DRF's default field-keyed format.
 - Unsplash's demo key is limited to 50 requests per hour, so photos are cached for 7 days.
+- Photos come from Unsplash. Safe search plus a caption blocklist and a short list of blocked photo ids reduce the chance of unsuitable images, but can't guarantee it. Users can use Change photo.
 
 ## Credits
 

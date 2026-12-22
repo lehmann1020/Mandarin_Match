@@ -44,6 +44,8 @@ PHOTO_QUERIES = {
     "animals": "wildlife animals",
     "travel": "airport travel",
     "family": "family portrait",
+    "body": "human body anatomy",
+    "the body": "human body anatomy",          # a bare "body" search returns bare skin; this gives anatomy models and drawings
 }
 
 
@@ -204,7 +206,7 @@ class WordPhoto(APIView):
     def get(self, request, id):
         word = get_object_or_404(Word, id=id, category__user=request.user)
         query = re.split(r"[;,]", word.english)[0].strip() or word.english   # "to eat; to have a meal" -> "to eat"
-        photo = fetch_photo(query, index=word.photo_index)
+        photo = fetch_photo(PHOTO_QUERIES.get(query.lower(), query), index=word.photo_index)
         if photo is None:
             return Response({"detail": "No photo found."}, status=s.HTTP_404_NOT_FOUND)
         return Response(photo, status=s.HTTP_200_OK)

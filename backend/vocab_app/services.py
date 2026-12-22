@@ -12,11 +12,13 @@ UTM = "utm_source=mandarin_match&utm_medium=referral"
 HAS_HANZI = re.compile(r"[一-鿿]")
 PHOTOS_KEPT = 5                 # photos kept per search
 PHOTOS_REQUESTED = 10           # asked for, so enough remain after screening
-# Unsplash's own safe-search filter still lets nude photos through (a "Body" search returned them), so captions are screened too.
+# Unsplash's own safe-search filter still lets nude photos through (a "Body" search returned them, and bare torsos), so captions are screened too.
 BLOCKED_CAPTION = re.compile(
-    r"\b(nude|nudes|nudity|naked|topless|bottomless|undressed|lingerie|underwear|erotic|sexy|sensual|seductive|porn\w*|fetish|buttocks|boobs?|shirtless|no shirt|without a shirt|bare[- ]chest(?:ed)?)\b",
+    r"\b(nude|nudes|nudity|naked|topless|bottomless|undressed|lingerie|underwear|erotic|sexy|sensual|seductive|porn\w*|fetish|buttocks|boobs?|nipples?|torsos?|chests?|shirtless|no shirt|without a shirt|bare[- ]chest(?:ed)?)\b",
     re.IGNORECASE,
 )
+# Photos whose Unsplash caption is wrong or empty (a bare torso captioned "persons face"), so only their id can catch them.
+BLOCKED_PHOTO_IDS = {"3aJaXFRnR1k", "XiCEx98PnUA"}
 HIT_TTL = 60 * 60 * 24 * 7      # 7 days
 MISS_TTL = 60 * 10              # remember "no result" briefly so we don't hammer the API
 
@@ -51,11 +53,13 @@ def lookup_english(text):
 
 
 def photo_cache_key(query):
-    return f"unsplash:v2:{query.strip().lower()}"        # v2: lists cached before the caption screening are ignored
+    return f"unsplash:v4:{query.strip().lower()}"        # v4: lists cached before the latest screening are ignored
 
 
 def is_safe(photo):
-    """False when an Unsplash result's own description mentions anything in BLOCKED_CAPTION."""
+    """False when the photo is on the BLOCKED_PHOTO_IDS list or its own description mentions anything in BLOCKED_CAPTION."""
+    if photo.get("id") in BLOCKED_PHOTO_IDS:
+        return False
     caption = f'{photo.get("alt_description") or ""} {photo.get("description") or ""}'
     return not BLOCKED_CAPTION.search(caption)
 

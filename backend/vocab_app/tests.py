@@ -268,6 +268,9 @@ class PhotoScreeningTests(APITestCase):
             self.result(3, description="A sensual portrait"),
             self.result(20, alt="a close up of a man's chest with no shirt on"),
             self.result(21, alt="shirtless man at the beach"),
+            self.result(22, alt="a blurry photo of a person's torso"),
+            self.result(23, alt="grayscale photo of a nipple"),
+            {**self.result(24, alt="grayscale photo of persons face"), "id": "3aJaXFRnR1k"},   # mis-captioned torso, blocked by id
             *[self.result(n, alt=f"a hand holding a cup {n}") for n in range(4, 12)],
         ]
         reply = MagicMock(status_code=200)
