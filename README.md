@@ -1,6 +1,6 @@
 # Mandarin Match
 
-Mandarin Match is a Chinese vocabulary app. Users build their own categories from a read-only pool of over 5,000 HSK 1–6 words, then practice them in a tile-matching game that pairs each word's **hanzi** (characters), **pinyin** (pronunciation) and **English** meaning. Every new account comes preloaded with 8 starter categories of 12 words each, such as Food, Travel and Weather, and users can create, edit and delete their own categories and words.
+Mandarin Match is a Chinese vocabulary app. Users build their own categories from a read-only pool of over 5,000 words from the **HSK** (the official Chinese proficiency exam), levels 1–6, from beginner to advanced, then practice them in a tile-matching game that pairs each word's **hanzi** (characters), **pinyin** (pronunciation) and **English** meaning. Every new account comes preloaded with 8 starter categories of 12 words each, such as Food, Travel and Weather, and users can create, edit and delete their own categories and words.
 
 **Live site:** https://mandarin-match.duckdns.org
 
@@ -8,12 +8,14 @@ Mandarin Match is a Chinese vocabulary app. Users build their own categories fro
 
 ## Features
 
-- Register, log in, log out, and update your account (cookie-based token auth)
+- Register, log in, log out (with a confirmation popup), and update your account: change your email or password, or permanently delete the account (cookie-based token auth)
 - Categories and words: full create / read / update / delete, private to each user
-- Read-only HSK 1–6 word pool you can search and add from
+- Read-only HSK 1–6 word pool you can search and add from; a new category can be filled with matching HSK words by topic
 - Look up a word that isn't in the HSK pool and add the suggestion
-- Match game: three columns of tiles (hanzi, pinyin, English) for a category
-- Category cover photos (searched by the category name), plus a "click for picture" link on each word that loads an Unsplash photo on demand
+- Match game: three columns of tiles (hanzi, pinyin, English) for a category, with Normal and Easy modes
+- The game is saved in the browser, so a refresh keeps your board; leaving the game inside the app starts a fresh one next time
+- Category cover photos (searched by the category name), plus a "click for picture" link on each word that loads an Unsplash photo on demand; a "Change photo" button picks another of the saved photos without a new API request
+- Works on phones as well as desktops
 
 ## External APIs
 
@@ -31,6 +33,7 @@ Both are called from the server only. The API keys live in `.env` and are never 
 - **Data:** PostgreSQL, Redis (cache)
 - **Serving:** Nginx (serves the built front end and proxies `/api/` and `/admin/` to Django)
 - **Infrastructure:** Docker Compose, AWS EC2, DuckDNS domain, Let's Encrypt HTTPS certificate
+- **CI:** GitHub Actions (backend tests, migrations check and front-end build on every push)
 
 ## API overview
 
@@ -66,6 +69,7 @@ You need Docker with Docker Compose.
 2. Edit `.env`:
    - Set `SECRET_KEY` (for example `openssl rand -hex 32`) and `POSTGRES_PASSWORD`.
    - Add `UNSPLASH_ACCESS_KEY` to get category photos. Without it the app still works, just without photos.
+     To get a free key, create an account at [unsplash.com/developers](https://unsplash.com/developers), choose **New Application**, accept the terms, and copy the **Access Key** from the app's page into `.env`. A new app starts in demo mode (50 requests per hour), which is enough for local use because photos are cached.
    - `MYMEMORY_EMAIL` is optional. If you add an email address, MyMemory raises the free translation limit from 5,000 to 50,000 characters per day (per [MyMemory's usage limits](https://mymemory.translated.net/doc/usagelimits.php)). Without one the online lookup still works within the lower limit.
    - Keep each value on its own line with no spaces around `=`.
 
@@ -93,6 +97,8 @@ After changing `.env`, recreate the backend with `docker compose up -d backend` 
 
 ## Deployment
 
+This section describes how the project owner deploys and updates the live site. To use the app, just open the live site link above. To run it on your own computer, see "Run it locally".
+
 The HSK word list carries topic tags (see `backend/vocab_app/fixtures/README.md`). After deploying a change to `hsk_words.json`, reload it on the server with `docker compose exec backend python manage.py loaddata hsk_words.json`; it updates the pool rows and does not touch user data.
 
 When the backend starts with migrations waiting, `start_server_prod.sh` first saves a database dump to `backups/` (the newest 5 are kept, and `backups/` is git-ignored) and refuses to migrate if the dump fails. Restore one with `docker compose exec -T db pg_restore -U <user> -d <db> --clean < backups/<file>.dump`.
@@ -106,6 +112,15 @@ sudo docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --bui
 ```
 
 The server has its own hand-written `.env` with `DEBUG=False`, `COOKIE_SECURE=True`, `SECURE_SSL_REDIRECT=True`, a new `SECRET_KEY`, a new database password, and `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS` set to the domain. Certificate renewal runs through Certbot's timer, with hooks that stop and start the Nginx container.
+
+## Claude Code configuration
+
+Project-level Claude Code setup, committed in this repo:
+
+- **Skill:** `.claude/skills/drf-conventions/SKILL.md` holds this project's API, serializer and external-API conventions.
+- **Agents:** `.claude/agents/api-rest-reviewer.md` reviews the API for REST conventions and per-user data isolation; `.claude/agents/qa-agent.md` checks the running app in a browser with Playwright.
+- **MCP server:** `.mcp.json` configures Playwright.
+- **Permissions:** `.claude/settings.json` allows a few safe commands and denies reading `.env` and `.pem` files.
 
 ## Known limitations
 
