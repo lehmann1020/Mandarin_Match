@@ -1,7 +1,4 @@
-# I got it bad 
-# got it bad
-# got it bad
-# I'm notes for teacher
+# Notes for the instructor
 
 A one-page map of Mandarin Match: how a request moves through the app, and where to look for each part. For setup and the API table, see [README.md](README.md).
 
