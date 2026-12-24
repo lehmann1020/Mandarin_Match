@@ -4,6 +4,8 @@ Mandarin Match is a Chinese vocabulary app. Users build their own categories fro
 
 **Live site:** https://mandarin-match.duckdns.org
 
+**Code map for reviewers:** see [NOTES_FOR_TEACHER.md](NOTES_FOR_TEACHER.md) for how the app fits together and where to find each part.
+
 > **Browser warning note:** the site uses a valid Let's Encrypt HTTPS certificate for `mandarin-match.duckdns.org`, but Google Safe Browsing may flag it with a "Dangerous" or "deceptive site" warning in Chrome. This is a false positive: the site is new, uses a free shared `duckdns.org` subdomain, and has a sign-up/login form, which phishing classifiers often flag. The site does not impersonate anything or collect anything beyond an email, a username and a password. A review request was submitted to Google on 2026-12-21. If the warning appears, the site still works: choose "Site is legitimate" or continue to the site.
 
 ## Features
